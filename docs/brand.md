@@ -1,6 +1,6 @@
 # PorchLight brand
 
-PorchLight should look like a calm, trustworthy community service: a porch at night with the light left on. The colors are night navy and lantern yellow on cream paper. The type is large and plain, and the pages leave plenty of space. There are no photos. Every picture is a simple SVG we drew ourselves.
+PorchLight should look like a calm, trustworthy community service: a porch at night with the light left on. The light is not decoration. It is how the product shows who is connected. The colors are night navy and lantern yellow on cream paper. The type is large and plain, and the pages leave plenty of space. There are no photos. Every picture is a simple SVG we drew ourselves.
 
 ## Logo
 
@@ -67,13 +67,42 @@ Logo-only colors (not used for text): doorway `#f29f22`, glow `#ffd66b`, lantern
 - Tracking changes with size: the home headline is `-0.025em`, h1 `-0.02em`, h2 `-0.015em`, h3 `-0.01em`, and body text `0`. Leading goes the other way: 1.08 for the home headline, 1.15 to 1.2 for headings, 1.6 for body text.
 - Arabic and Burmese (`:lang(ar)`, `:lang(my)`): looser leading (1.85 for body, 1.45 for headings) and no letter-spacing at all, because spacing pulls joined Arabic letters apart.
 
-## Spacing and shape
+## The porch light
 
-- A 4-step rem scale: `--space-1` 0.25rem through `--space-12` 3rem. Because it is in rem, A+ and A++ scale the whole layout, not just the letters.
-- Cards: 1px border, `0.75rem` corners, one soft shadow. No blur and no see-through layers.
-- Every button, link row, and menu item is at least 44 px tall, with a 4px dark focus ring and a yellow halo.
-- Press feedback: buttons shrink to 98% for 100ms when pressed. With reduced motion, nothing moves.
+The mark is also the status picture (`src/views/porch.js`): a lit doorway for Connected, a dim one
+for Check in soon, an empty unlit one for Isolation risk, and a dashed one with a plus for Needs a
+companion. The four differ in shape, not only in color, and the status word is always printed
+beside them. A senior's own page never shows an unlit porch.
+
+- **The street:** a night scene (in every theme) with one porch per senior, most urgent first.
+- **The doorway arch** from the logo is the shape of every step number and of the demo people's
+  initials.
+- **Night and paper:** the header, the home page's opening, and the street are night navy.
+  Everything you read and fill in is cream paper.
+
+## Spacing, shape, and depth
+
+- A rem scale from `--space-1` 0.25rem to `--space-16` 4rem. Because it is in rem, A+ and A++
+  scale the whole layout, not just the letters.
+- Cards: 1px border, `1rem` corners, one soft shadow.
+- One see-through layer only: on wide screens the nav bar rides along with a long page and blurs
+  what scrolls under it (`--material-nav`). A test checks its text against the lightest and the
+  darkest thing that could be behind it. It is solid when the device asks for less transparency or
+  more contrast, in high contrast, and without JavaScript.
+- Every button, link row, and menu item is at least 44 px tall, with a 4px dark focus ring and a
+  yellow halo.
 - Text pages are at most 58rem wide, and lines of body text at most 40rem.
+
+## Motion
+
+- Feedback starts the moment you press: buttons shrink to 98% in 100ms.
+- Things that arrive (a menu, a message) settle on a critically damped spring, with
+  no bounce, sampled into a CSS `linear()` curve. A menu grows from the button that opened it.
+- Pages load plainly, with no animation between them: an animated page change covers the new
+  page for a moment and swallows a quick click.
+- When a logged call turns a porch light back on, that one porch lights up as the page arrives.
+- Nothing loops, and nothing blocks input. With reduced motion, everything becomes a short fade
+  or nothing at all.
 
 ## Right to left
 

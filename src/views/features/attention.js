@@ -7,6 +7,8 @@ import { STATUS_INFO } from '../../risk.js';
 import { methodLower } from '../../vocab.js';
 import { firstName, missedReasonLabel, tCount } from '../../features/words.js';
 import { t } from '../../i18n/index.js';
+import { porchMark, lightFor, doorName } from '../porch.js';
+import { careBadges, concernList } from '../pages/seniors.js'; // [care]
 
 export function attentionPage({ items, comingUp, thresholdDays, townFilter = '', townName = null }) { // [towns] townFilter, townName
   return html`
@@ -48,20 +50,23 @@ export function attentionPage({ items, comingUp, thresholdDays, townFilter = '',
         <li>${trendBadge({ dropping: true })} ${t('core.attention.rule.dropping')}</li>
         <li>${statusBadge('needs_match', STATUS_INFO.needs_match)} ${t('core.attention.rule.needsMatch')}</li>
         <li><span class="badge badge-missed">${t('core.attention.missedBadge')}</span> ${t('core.attention.rule.missed')}</li>
+        <li>${careBadges({ asked: true, concerns: 0 })} ${t('core.attention.rule.asked')}</li>
+        <li>${careBadges({ asked: false, concerns: 1 })} ${t('core.attention.rule.concern')}</li>
       </ul>
       <p>${t('core.attention.rulesNote')}</p>
     </section>`;
 }
 
 function queueCard(item, position) {
-  const { senior, assessment: a, volunteer, missed, reason, step } = item;
+  const { senior, assessment: a, volunteer, missed, reason, step, concerns = [] } = item;
   return html`
     <li class="card dash-card dash-${a.status}" id="senior-${senior.id}">
       <div class="dash-head">
-        <h2 class="card-title">${position}. <a href="/seniors/${senior.id}">${senior.name}</a></h2>
-        <p class="badges">${statusBadge(a.status, a.info)} ${trendBadge(a.trend)}${missed.length ? html` <span class="badge badge-missed">${tCount('core.attention.missedCount', missed.length)}</span>` : ''}</p>
+        <div class="dash-who">${porchMark(lightFor(a.status), { transitionName: doorName(senior.id) })}<h2 class="card-title">${position}. <a href="/seniors/${senior.id}">${senior.name}</a></h2></div>
+        <p class="badges">${statusBadge(a.status, a.info)} ${trendBadge(a.trend)}${missed.length ? html` <span class="badge badge-missed">${tCount('core.attention.missedCount', missed.length)}</span>` : ''}${careBadges(a)}</p>
       </div>
       <p><strong>${t('core.attention.why')}</strong> ${reason}</p>
+      ${concernList(concerns)}
       <p class="card-meta">${volunteer ? html`${t('core.attention.companion')} <a href="/volunteers/${volunteer.id}">${volunteer.name}</a>` : t('core.attention.noCompanion')}</p>
       ${missed.length
         ? html`

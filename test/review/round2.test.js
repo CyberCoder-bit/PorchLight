@@ -85,7 +85,7 @@ test('B-29: a signed-in volunteer cannot save a call for someone else\'s pair by
 test('B-31: a signed-in person who opens a wrong address still sees their own header, not demo mode', async () => {
   reset();
   const html = await page('/dashbord', HAL_FAMILY); // a typo: no such page
-  assert.match(html, /Signed in as <strong>/, '404 page says "Demo mode: everything is visible" to a signed-in family member');
+  assert.match(html, /<span class="visually-hidden">Signed in as<\/span> <a class="viewer-name" href="\/account"><strong>Mike Whitaker/, '404 page says "Demo mode: everything is visible" to a signed-in family member');
   assert.doesNotMatch(html, /<a href="\/admin\/attention"/, '404 page offers the coordinator nav to a family member');
 });
 

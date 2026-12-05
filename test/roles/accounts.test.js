@@ -148,7 +148,7 @@ test('sign-up never makes an admin, and the same email in other letters is taken
   store.reset();
   let res = await app.post('/sign-up/volunteer', {
     name: 'Riley Sun', email: 'Riley@Example.org', password: 'a fine long passphrase', role: 'admin',
-    interests: 'reading', availability: 'mon-morning', contactMethods: 'phone', town: 'Carmel',
+    interests: 'reading', availability: 'mon-morning', contactMethods: 'phone', town: 'Carmel', ageBand: 'adult',
   });
   assert.equal(res.status, 303);
   const riley = store.userByEmail('riley@example.org');
@@ -284,7 +284,7 @@ test('a stale or unknown session cookie counts as signed out and is cleared', as
 
 test('demo reset wipes sign-ups and sessions, and keeps the admin who pressed it signed in', async () => {
   store.reset();
-  await app.post('/sign-up/volunteer', { name: 'Temp Vol', email: 'temp@example.org', password: 'a fine long passphrase', interests: 'reading', availability: 'mon-morning', contactMethods: 'phone', town: 'Carmel' });
+  await app.post('/sign-up/volunteer', { name: 'Temp Vol', email: 'temp@example.org', password: 'a fine long passphrase', interests: 'reading', availability: 'mon-morning', contactMethods: 'phone', town: 'Carmel', ageBand: 'adult' });
   assert.ok(store.userByEmail('temp@example.org'));
   const ethan = await app.cookieFor('volunteer');
   const admin = await app.cookieFor('admin');
@@ -303,7 +303,7 @@ test('sign-up rate limit: at most 5 new accounts per address per hour', async ()
   const fresh = await startApp({ prefix: 'porchlight-signup-limit-' });
   try {
     for (let i = 0; i < 5; i++) {
-      const res = await fresh.post('/sign-up/volunteer', { name: `Vol ${i}`, email: `vol${i}@example.org`, password: 'a fine long passphrase', interests: 'reading', availability: 'mon-morning', contactMethods: 'phone', town: 'Carmel' });
+      const res = await fresh.post('/sign-up/volunteer', { name: `Vol ${i}`, email: `vol${i}@example.org`, password: 'a fine long passphrase', interests: 'reading', availability: 'mon-morning', contactMethods: 'phone', town: 'Carmel', ageBand: 'adult' });
       assert.equal(res.status, 303, `sign-up ${i}`);
     }
     const res = await fresh.post('/sign-up/senior', { ...SENIOR_FORM, name: 'One Too Many', email: 'six@example.org', password: 'a fine long passphrase' });

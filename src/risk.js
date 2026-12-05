@@ -102,7 +102,10 @@ export function riskStatus({ hasCompanion, daysSince, thresholdDays, firstCallPe
 }
 
 // Everything the dashboard needs to know about one senior.
-export function assessSenior(senior, { contacts, activeMatch, thresholdDays, now = new Date() }) {
+// `request`: the senior's open "Ask for a call", if any. `concerns`: open
+// concerns a volunteer raised about them (src/care/). Both put the senior on
+// the Needs attention list whatever their contact status is.
+export function assessSenior(senior, { contacts, activeMatch, thresholdDays, now = new Date(), request = null, concerns = [] }) {
   const last = lastCompletedContact(contacts);
   // Count from the last real contact. If there has never been one, count
   // from when they were matched (or signed up), so a brand-new match with
@@ -134,6 +137,10 @@ export function assessSenior(senior, { contacts, activeMatch, thresholdDays, now
     nextScheduled: upcoming[0] || null,
     trend: contactTrend(contacts, now),
     weekly: weeklyCounts(contacts, now, 8),
+    asked: request ? { at: request.createdAt, days: Math.max(0, calendarDaysBetween(request.createdAt, now)) } : null,
+    concerns: concerns.length,
+    // [care] How many of those are only the senior saying a logged call did not happen.
+    unconfirmed: concerns.filter((c) => c.kind === 'not_confirmed').length,
     // Missed calls whose day is within the last 14 days (a call can only be
     // marked missed once its time has come, so none should be in the future).
     missedRecently: contacts.filter((c) => {
@@ -152,22 +159,27 @@ export function assessSenior(senior, { contacts, activeMatch, thresholdDays, now
 //   - "Needs a companion" (needs_match)
 //   - "Contact dropping" (the 4-week trend flag)
 //   - a missed call in the last 14 days
+//   - the senior asked for a call and nobody has called back yet
+//   - a volunteer raised a concern the coordinator has not followed up
 export function needsAttention(a) {
-  return a.status === 'at_risk' || a.status === 'needs_match' || a.trend.dropping || a.missedRecently > 0;
+  return a.status === 'at_risk' || a.status === 'needs_match' || a.trend.dropping || a.missedRecently > 0
+    || Boolean(a.asked) || a.concerns > 0;
 }
 
 // The main reason a senior is on the list (one per senior, so the breakdown
 // adds up to the total), or null if they aren't on it.
 export function attentionReason(a) {
+  if (a.concerns > 0) return 'concern';
   if (a.status === 'at_risk') return 'at_risk';
   if (a.status === 'needs_match') return 'needs_match';
+  if (a.asked) return 'asked';
   if (a.trend.dropping) return 'dropping';
   if (a.missedRecently > 0) return 'missed';
   return null;
 }
 
 // [v2 i18n] Each reason is a whole phrase with its number: core.attentionReason.<id>.
-export const ATTENTION_REASONS = ['at_risk', 'needs_match', 'dropping', 'missed'];
+export const ATTENTION_REASONS = ['concern', 'at_risk', 'needs_match', 'asked', 'dropping', 'missed'];
 
 // "1 at isolation risk, 1 waiting for a companion": every number says what it counts.
 export function attentionBreakdown(assessments) {
@@ -204,7 +216,8 @@ export function canMarkMissedNow(c, now = new Date()) {
   return c.status === 'scheduled' && new Date(c.scheduledFor) <= new Date(now);
 }
 
-// All seniors, most urgent first.
+// All seniors, most urgent first. Within the same status, an open concern or
+// an unanswered "Ask for a call" comes before the rest.
 export function dashboardSummary(store, now = new Date()) {
   const thresholdDays = store.settings.riskThresholdDays;
   return store.seniors
@@ -214,11 +227,15 @@ export function dashboardSummary(store, now = new Date()) {
         activeMatch: store.activeMatchForSenior(s.id),
         thresholdDays,
         now,
+        request: store.openRequestForSenior?.(s.id) ?? null,
+        concerns: store.openConcernsForSenior?.(s.id) ?? [],
       })
     )
     .sort(
       (a, b) =>
         b.info.severity - a.info.severity ||
+        (b.concerns > 0) - (a.concerns > 0) ||
+        Boolean(b.asked) - Boolean(a.asked) ||
         b.daysSince - a.daysSince ||
         a.senior.name.localeCompare(b.senior.name)
     );

@@ -78,6 +78,7 @@ test('weekly buckets: 8 weeks, oldest first, newest = last 7 days', () => {
 test('seed data tells the intended story', () => {
   const store = new Store('/dev/null');
   store.data = buildSeedData(NOW);
+  store.fillDefaults(); // the empty lists a store adds when it opens (calls asked for, concerns)
   const byId = Object.fromEntries(dashboardSummary(store, NOW).map((r) => [r.senior.id, r]));
   assert.equal(byId['s-harold'].status, 'at_risk');
   assert.equal(byId['s-harold'].daysSince, 12);

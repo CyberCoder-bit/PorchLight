@@ -23,6 +23,8 @@ import { registerIndiana } from './indiana/index.js';
 import { registerDesignPages } from './views/pages/extra.js';
 import { registerSite } from './views/site/index.js'; // [v2] public website
 import { registerTranslate } from './translate/index.js'; // [v2] messages, phrase card, conversation helper
+import { registerCare } from './care/index.js'; // [care] "Ask for a call" and "Tell the coordinator"
+import { answerRequest, CONFIRM_DAYS } from './care/requests.js';
 import { checkTown, townFromQuery, rowsInTown } from './towns/index.js'; // [towns]
 import { townFilter } from './towns/views.js'; // [towns]
 import { registerI18n } from './i18n/routes.js'; // [v2 i18n] POST /prefs/language
@@ -32,7 +34,7 @@ import {
   OLD_ADMIN_PATHS, seniorForVolunteer, volunteerFirstNameOnly, storeSeenBy,
 } from './roles/index.js'; // [roles]
 import { createSession, sessionCookie } from './auth/session.js'; // [v2 accounts]
-import { SEED_ADMIN_EMAIL } from './auth/routes.js'; // [v2 accounts]
+import { SEED_ADMIN_EMAIL, newFamilyCode } from './auth/routes.js'; // [v2 accounts]
 import { t } from './i18n/index.js'; // [v2 i18n]
 
 // [v2 accounts] Only approved volunteers can be matched.
@@ -74,6 +76,7 @@ const WARN = translated({
   outside_hours: 'core.warn.outsideHours',
   live_fallback: 'core.warn.liveFallback',
   match_misfit: 'core.warn.matchMisfit',
+  no_answer: 'core.warn.noAnswer',
 });
 
 const toArray = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
@@ -102,6 +105,13 @@ function flashFrom(req) {
   if (req.query.msg && FLASH[req.query.msg]) return { kind: 'success', text: FLASH[req.query.msg] };
   return null;
 }
+
+// The porch light (src/views/porch.js): a senior with no recent contact, or
+// one coming due, whose status is "Connected" again after a call is logged.
+const relit = (before, after) => after === 'ok' && (before === 'at_risk' || before === 'due_soon');
+// ?lit=<senior id> names the senior whose light just came back on. Only a
+// plain id is accepted; the pages use it to pick out one porch, nothing else.
+const litFrom = (req) => (typeof req.query.lit === 'string' && /^[a-z][a-z0-9-]{0,40}$/i.test(req.query.lit) ? req.query.lit : null);
 
 // ---------- validation ----------
 // Each returns { values, errors }. Errors are keyed by field name so the
@@ -177,6 +187,8 @@ function validateVolunteer(body) {
     contactMethods: toArray(body.contactMethods).filter(isMethod),
     maxSeniors: wholeNumber(str(body.maxSeniors) || '1'),
   };
+  // [care] Age band, when the form has it (the coordinator's form and sign-up both do).
+  if (['adult', 'minor'].includes(str(body.ageBand))) values.ageBand = str(body.ageBand);
   if (isInvisible(values.name)) errors.name = t('core.validate.volunteerName');
   else if (chars(values.name) > 80) errors.name = t('core.validate.nameLength');
   if (chars(values.affiliation) > 100) errors.affiliation = t('core.validate.affiliationLength');
@@ -205,6 +217,8 @@ function validateContact(body, store, now) {
   const match = store.matches.find((m) => m.id === form.matchId && m.active);
   if (!match) errors.matchId = t('core.validate.matchId');
   if (!isMethod(form.type)) errors.type = t('core.validate.type');
+  // [care] A volunteer under 18 makes phone and video calls only, whoever fills in the form.
+  else if (form.type === 'visit' && match && store.volunteer(match.volunteerId)?.ageBand === 'minor') errors.type = t('core.match.minorNoVisits');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) errors.date = t('core.validate.date');
   if (!/^\d{2}:\d{2}$/.test(form.time)) errors.time = t('core.validate.time');
   let when = null;
@@ -241,7 +255,9 @@ function validateContact(body, store, now) {
 // Note: when a form has errors we re-show it with status 200 (not 422) so the
 // browser console stays clean during demos; the error summary tells the user.
 
-export function createApp({ store, sparks, now = () => new Date() }) {
+// `demo`: { coordinatorButton, autoResetHours } (src/app-config.js). Both are
+// off by default, so tests and a real program never get them by accident.
+export function createApp({ store, sparks, now = () => new Date(), demo = {} }) {
   const router = new Router();
   setDisplayClock(now); // dates show their year based on the app's own "today"
 
@@ -252,7 +268,22 @@ export function createApp({ store, sparks, now = () => new Date() }) {
   const render = (req, res, { title, active, body, status = 200, wide = false, flash }) => {
     const noindex = /^\/admin(\/|$)/.test(req.path);
     if (noindex) res.header('X-Robots-Tag', 'noindex, nofollow');
-    res.html(String(layout({ title, active, body, req, ctx: { sparks: shownSparks() }, flash: flash ?? flashFrom(req), wide, noindex })), status);
+    res.html(String(layout({ title, active, body, req, ctx: { sparks: shownSparks() }, flash: flash ?? flashFor(req), wide, noindex })), status);
+  };
+
+  // After a logged call turns a porch light back on (?lit=<senior id>), the
+  // message says so by first name, but only to someone who may see that senior.
+  const maySeeSenior = (viewer, id) =>
+    seesEverything(viewer)
+    || (viewer?.kind === 'volunteer' && store.activeMatchesForVolunteer(viewer.id).some((m) => m.seniorId === id))
+    || (isFamilyOrSenior(viewer) && viewer.id === id);
+  const flashFor = (req) => {
+    const flash = flashFrom(req);
+    const lit = litFrom(req);
+    if (!flash || flash.kind !== 'success' || !lit || !['completed', 'logged'].includes(req.query.msg)) return flash;
+    const senior = store.senior(lit);
+    if (!senior || !maySeeSenior(req.viewer, lit)) return flash;
+    return { ...flash, relit: true, text: `${flash.text} ${t('core.flash.relit', { name: senior.preferredName || String(senior.name).split(' ')[0] })}` };
   };
 
   const renderError = async (req, res, status, message) => {
@@ -264,6 +295,7 @@ export function createApp({ store, sparks, now = () => new Date() }) {
     render(req, res, {
       title: t(status === 404 ? 'core.title.notFound' : 'core.title.error'),
       body: errorPage({
+        staff: seesEverything(req.viewer),
         status,
         message: status === 413 ? t('core.http.tooLarge') : message,
       }),
@@ -286,7 +318,11 @@ export function createApp({ store, sparks, now = () => new Date() }) {
       activeMatch: store.activeMatchForSenior(senior.id),
       thresholdDays: store.settings.riskThresholdDays,
       now: now(),
+      request: store.openRequestForSenior(senior.id), // [care] "Ask for a call"
+      concerns: store.openConcernsForSenior(senior.id), // [care] "Tell the coordinator"
     });
+  // [care] A request or a concern, with how many calendar days ago it was made.
+  const daysSince = (item) => (item ? { ...item, days: Math.max(0, calendarDaysBetween(item.createdAt, now())) } : null);
   const withPeople = (c, seen = store) => ({ ...c, senior: seen.senior(c.seniorId), volunteer: store.volunteer(c.volunteerId) });
   // What no longer fits between a matched pair (no shared time, or a way of
   // connecting the volunteer doesn't offer), using the Match page's own rules.
@@ -295,6 +331,14 @@ export function createApp({ store, sparks, now = () => new Date() }) {
 
   // ----- coordinator home -----
   // [v2] Moved from / to /admin. The public website owns / (src/views/site/).
+  // When the demo story was last started over, and whether its dates have
+  // drifted (every date in the seed is counted from that moment).
+  const demoAge = () => {
+    const seededAt = store.data.meta?.seededAt;
+    if (!seededAt) return null;
+    return { seededAt, days: Math.max(0, calendarDaysBetween(seededAt, now())) };
+  };
+
   const coordinatorHome = (req, res) => {
     const summary = dashboardSummary(store, now());
     const stats = {
@@ -306,7 +350,7 @@ export function createApp({ store, sparks, now = () => new Date() }) {
       flagged: summary.filter(needsAttention).length,
     };
     const attention = summary.filter(needsAttention); // the same list as /admin/attention
-    render(req, res, { title: t('core.title.home'), active: 'home', body: homePage({ stats, attention }) });
+    render(req, res, { title: t('core.title.home'), active: 'home', wide: true, body: homePage({ stats, attention, summary, demoAge: demoAge(), justLit: litFrom(req) }) });
   };
   router.get('/admin', coordinatorHome);
 
@@ -324,7 +368,7 @@ export function createApp({ store, sparks, now = () => new Date() }) {
   router.get('/about-ai', (req, res) => {
     render(req, res, {
       title: t('core.title.aboutAi'),
-      body: aboutAiPage({ modeInfo: sparks.modeInfo, model: sparks.model, backupModel: sparks.backupModel || null, lastFallback: sparks.lastFallback || null }),
+      body: aboutAiPage({ now: now(), modeInfo: sparks.modeInfo, model: sparks.model, backupModel: sparks.backupModel || null, lastFallback: sparks.lastFallback || null, limits: sparks.liveOptions ? (({ perAccount, total }) => ({ perAccount, total }))(sparks.liveOptions()) : null }),
     });
   });
 
@@ -356,7 +400,9 @@ export function createApp({ store, sparks, now = () => new Date() }) {
         body: seniorFormPage({ senior: values, errors, isNew: true }), flash: false,
       });
     }
-    const senior = { id: store.newId('s'), ...values, createdAt: now().toISOString() };
+    // A senior the coordinator adds (often someone with no email) gets a family
+    // code too, so their family can still ask to follow along.
+    const senior = { id: store.newId('s'), ...values, familyCode: newFamilyCode(store), createdAt: now().toISOString() };
     store.seniors.push(senior);
     store.save();
     res.redirect(`/seniors/${senior.id}?msg=senior_added`);
@@ -401,6 +447,25 @@ export function createApp({ store, sparks, now = () => new Date() }) {
         hideNotice: req.query.warn === 'live_fallback', // the flash banner already says it
         hideSparks: isFamilyOrSenior(req.viewer), // [roles] sparks are a volunteer tool
         seniorView: req.viewer?.kind === 'senior', // [roles] the senior's own page: no risk labels about them
+        // [care] Everyone who can open this page sees that the senior asked for a
+        // call. Concerns are for the coordinator; a volunteer sees only that
+        // their own latest one was sent.
+        request: daysSince(store.openRequestForSenior(senior.id)),
+        concerns: seesEverything(req.viewer)
+          ? store.openConcernsForSenior(senior.id).map((c) => ({ ...daysSince(c), volunteerName: store.volunteer(c.volunteerId)?.name || '' }))
+          : [],
+        canRaiseConcern: kind === 'volunteer',
+        // [care] The senior is asked about their newest logged call, for a week.
+        toConfirm: kind === 'senior'
+          ? recent.find((c) => c.status === 'completed' && !c.confirmed && calendarDaysBetween(c.completedAt, nowDate) <= CONFIRM_DAYS) || null
+          : null,
+        volunteerView: kind === 'volunteer', // rows hidden from volunteers are left out, not shown as "Not given"
+        familyView: kind === 'family',
+        coordinatorView: seesEverything(req.viewer),
+        concernError: ['empty', 'long'].includes(req.query.concern) ? req.query.concern : null,
+        raised: kind === 'volunteer'
+          ? daysSince(store.openConcernsForSenior(senior.id).filter((c) => c.volunteerId === req.viewer.id && !c.kind).pop() || null)
+          : null,
       }),
     });
   });
@@ -680,7 +745,7 @@ export function createApp({ store, sparks, now = () => new Date() }) {
         new Date(c.scheduledFor).getTime() === when.getTime()
     );
     if (duplicate) return res.redirect('/contacts?msg=duplicate');
-    store.contacts.push({
+    const saved = {
       id: store.newId('c'),
       seniorId: match.seniorId,
       volunteerId: match.volunteerId,
@@ -691,16 +756,25 @@ export function createApp({ store, sparks, now = () => new Date() }) {
       durationMinutes: isLog ? duration : null,
       notes: form.notes,
       createdAt: nowDate.toISOString(), // the timestamp of when this was recorded
-    });
+    };
+    const senior = store.senior(match.seniorId);
+    const before = isLog && senior ? assess(senior).status : null;
+    store.contacts.push(saved);
+    // [care] A call that happened after the senior asked for one answers the request.
+    if (isLog && senior) {
+      const request = store.openRequestForSenior(senior.id);
+      if (request && when >= new Date(request.createdAt)) answerRequest(store, senior.id, nowDate);
+    }
     store.save();
+    // A logged call that turns the senior's porch light back on is worth saying.
+    const lit = isLog && senior && relit(before, assess(senior).status) ? `&lit=${encodeURIComponent(senior.id)}` : '';
 
     // Soft check: is the time inside the pair's shared availability?
-    const senior = store.senior(match.seniorId);
     const volunteer = store.volunteer(match.volunteerId);
     const slot = slotForDate(when);
     const shared = senior.availability.filter((s) => volunteer.availability.includes(s));
     const warn = !isLog && (!slot || !shared.includes(slot)) ? '&warn=outside_hours' : '';
-    res.redirect(`/contacts?msg=${isLog ? 'logged' : 'scheduled'}${warn}`);
+    res.redirect(`/contacts?msg=${isLog ? 'logged' : 'scheduled'}${lit}${warn}`);
   });
 
   const markContact = (status) => (req, res) => {
@@ -732,6 +806,8 @@ export function createApp({ store, sparks, now = () => new Date() }) {
       contact.missedReason = reason || null;
       contact.missedNote = reasonNote || null;
     }
+    const senior = store.senior(contact.seniorId);
+    const before = senior ? assess(senior).status : null;
     contact.status = status;
     if (status === 'completed') {
       // If it was marked early in the day, count it as happening now, not later today.
@@ -739,9 +815,16 @@ export function createApp({ store, sparks, now = () => new Date() }) {
       contact.completedAt = (scheduled > nowDate ? nowDate : scheduled).toISOString();
     }
     contact.markedAt = nowDate.toISOString();
+    // [care] The call they asked for has happened (a call from before they asked does not count).
+    const asked = store.openRequestForSenior(contact.seniorId);
+    if (status === 'completed' && asked && new Date(contact.completedAt) >= new Date(asked.createdAt)) answerRequest(store, contact.seniorId, nowDate);
     store.save();
+    // A logged call that turns the senior's porch light back on is worth saying.
+    const lit = status === 'completed' && senior && relit(before, assess(senior).status) ? `&lit=${encodeURIComponent(senior.id)}` : '';
     const back = safeBack(req.body.back);
-    res.redirect(back ? `${back}${back.includes('?') ? '&' : '?'}msg=${status}` : `/contacts?msg=${status}`);
+    // [care] Nobody picked up: the volunteer is told what to do today, not just "pick a new time".
+    const said = status === 'missed' && reason === 'no_answer' ? 'warn=no_answer' : `msg=${status}${lit}`;
+    res.redirect(back ? `${back}${back.includes('?') ? '&' : '?'}${said}` : `/contacts?${said}`);
   };
   router.post('/contacts/:id/complete', markContact('completed'));
   router.post('/contacts/:id/missed', markContact('missed'));
@@ -749,7 +832,8 @@ export function createApp({ store, sparks, now = () => new Date() }) {
   // ----- dashboard -----
   const dashboardView = (req, res, { errors = {}, thresholdInput, status = 200 } = {}) => {
     const town = seesEverything(req.viewer) ? townFromQuery(req.query) : null; // [towns]
-    const everyone = seniorsVisibleTo(req.viewer, dashboardSummary(store, now())); // [roles] family: only their senior
+    const everyone = seniorsVisibleTo(req.viewer, dashboardSummary(store, now())) // [roles] family: only their senior
+      .map((r) => (seesEverything(req.viewer) ? r : { ...r, concerns: 0 })); // [care] a concern is for the coordinator only
     const summary = rowsInTown(everyone, town, (r) => r.senior); // [towns]
     render(req, res, {
       title: Object.keys(errors).length ? t('core.title.fixForm', { title: t('core.title.dashboard') }) : t('core.title.dashboard'),
@@ -766,6 +850,9 @@ export function createApp({ store, sparks, now = () => new Date() }) {
         volunteersById: new Map(store.volunteers.map((v) => [v.id, seesEverything(req.viewer) ? v : volunteerFirstNameOnly(v)])),
         errors,
         thresholdInput,
+        // A family member sees one senior: their porch, not the coordinator's street.
+        familyOf: req.viewer?.kind === 'family' && summary.length === 1 ? summary[0] : null,
+        justLit: litFrom(req),
       }),
     });
   };
@@ -823,6 +910,8 @@ export function createApp({ store, sparks, now = () => new Date() }) {
     flashMessages: FLASH, // add keys: ctx.flashMessages.my_key = 'Text'
     warnMessages: WARN,
     coordinatorHome, // [v2] temporary: the placeholder / uses it until the public home exists
+    daysSince, // [care] { ...item, days } for a request or a concern
+    demo, // { coordinatorButton, autoResetHours }
   };
   registerFeatures(router, ctx);
   registerIndiana(router, ctx);
@@ -830,7 +919,17 @@ export function createApp({ store, sparks, now = () => new Date() }) {
   registerSite(router, ctx); // [v2] public website: /, /how-it-works, ...
   registerI18n(router, ctx); // [v2 i18n] POST /prefs/language
   registerTranslate(router, ctx); // [v2] /messages, /phrases, /translate
+  registerCare(router, ctx); // [care] POST /seniors/:id/ask, /seniors/:id/concern, ...
   registerRoles(router, ctx); // [roles] must be last: adds /sign-in and checks every route on the server
 
-  return createHandler({ router, renderError });
+  // Demo data that starts over by itself (DEMO_AUTO_RESET_HOURS): the story's
+  // dates are counted from the last reset, so a public demo left alone for a
+  // week would show everyone at risk. Checked before each request is routed.
+  const handle = createHandler({ router, renderError });
+  if (!demo.autoResetHours) return handle;
+  return (request) => {
+    const seededAt = Date.parse(store.data.meta?.seededAt || '');
+    if (Number.isFinite(seededAt) && now().getTime() - seededAt > demo.autoResetHours * 60 * 60 * 1000) store.reset(now());
+    return handle(request);
+  };
 }

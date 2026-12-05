@@ -2,12 +2,14 @@
 // one-click "Log this call", and "Mark missed" with a reason.
 // [v2 i18n] Words are core.week.* keys. Spark text and notes are user data.
 
-import { html, formatDate, formatTime, formatDateTime, formatLongDate } from '../html.js';
-import { methodLabel, sparkSourceLabel } from '../components.js';
+import { html, formatDate, formatTime, formatDateTime, formatLongDate, daysAgoText } from '../html.js';
+import { methodLabel, sparkSourceLabel, statusBadge, trendBadge } from '../components.js';
 import { MISSED_REASONS } from '../../vocab.js';
 import { COMMUNITY } from '../../community.js';
 import { firstName, tCount } from '../../features/words.js';
 import { t } from '../../i18n/index.js';
+import { porchMark, lightFor, doorName } from '../porch.js';
+import { careBadges } from '../pages/seniors.js'; // [care]
 
 // 'call' or 'visit': picks the key (core.week.log.call, core.week.log.visit, ...).
 const noun = (type) => (type === 'visit' ? 'visit' : 'call');
@@ -19,12 +21,53 @@ function dayHeading(day) {
   return date;
 }
 
-export function myWeekPage(week, { busyText = t('core.week.working') } = {}) {
-  const { volunteer, days, overdue, later, assigned, unplanned, callCount, lastDay, zone, back } = week;
+// [care] Seniors of mine who asked for a call and have not had one since.
+function askedNotice(asked) {
+  if (!asked.length) return '';
   return html`
-    <p class="breadcrumb"><a href="/volunteers/${volunteer.id}">← ${t('core.week.back', { name: volunteer.name })}</a></p>
+        <section class="panel welcome" aria-labelledby="asked-heading">
+          <h2 id="asked-heading">${t('core.ask.weekTitle')}</h2>
+          <ul class="contact-list">
+            ${asked.map(
+              ({ senior, match, assessment }) => html`<li class="contact-item">
+                <p class="big"><strong>${t('core.ask.notice', { name: firstName(senior), when: daysAgoText(assessment.asked.days) })}</strong></p>
+                <p class="actions"><a class="button" href="/contacts?matchId=${match.id}">${t('core.ask.noticeAction', { name: firstName(senior) })}</a></p>
+              </li>`
+            )}
+          </ul>
+        </section>`;
+}
+
+// Each of my seniors with their porch light: lit when we have talked lately.
+function mySeniors(assigned, justLit) {
+  const known = assigned.filter((a) => a.assessment);
+  if (!known.length) return '';
+  return html`
+    <section aria-labelledby="mine-heading">
+      <h2 id="mine-heading" class="section-heading">${t('core.week.mine')}</h2>
+      <ul class="card-list">
+        ${known.map(
+          ({ senior, match, assessment: a }) => html`<li class="card${justLit === senior.id ? ' sh-just-lit' : ''}">
+            <div class="dash-who">${porchMark(lightFor(a.status), { transitionName: doorName(senior.id) })}<h3 class="card-title"><a href="/seniors/${senior.id}">${senior.name}</a></h3></div>
+            <p class="badges">${statusBadge(a.status, a.info)} ${trendBadge(a.trend)}${careBadges({ asked: a.asked, concerns: 0 })}</p>
+            <p>${a.lastContact ? t('core.seniors.card.lastContact', { when: daysAgoText(a.daysSince) }) : t('core.seniors.card.noContacts')}</p>
+            <p><a href="/contacts?matchId=${match.id}">${t(`core.week.schedule.${noun(senior.contactMethod)}`, { name: firstName(senior) })}</a></p>
+            <p><a href="/seniors/${senior.id}#concern">${t('core.concern.weekLink')}</a></p>
+          </li>`
+        )}
+      </ul>
+    </section>`;
+}
+
+export function myWeekPage(week, { busyText = t('core.week.working'), justLit = null, own = false } = {}) {
+  const { volunteer, days, overdue, later, assigned, unplanned, callCount, lastDay, zone, back } = week;
+  const asked = assigned.filter((a) => a.assessment?.asked);
+  return html`
+    ${own ? '' : html`<p class="breadcrumb"><a href="/volunteers/${volunteer.id}">← ${t('core.week.back', { name: volunteer.name })}</a></p>`}
     <h1>${t('core.week.title', { name: volunteer.name })}</h1>
     <p class="lead">${t('core.week.lead', { date: formatLongDate(lastDay), town: COMMUNITY.town, state: COMMUNITY.state, zone })}</p>
+
+    ${askedNotice(asked)}
 
     ${overdue.length
       ? html`
@@ -70,7 +113,9 @@ export function myWeekPage(week, { busyText = t('core.week.working') } = {}) {
 
     ${later.length
       ? html`<p class="muted">${tCount('core.week.later', later.length, { date: formatDate(later[0].scheduledFor) })} <a href="/contacts">${t('core.week.seeAll')}</a></p>`
-      : ''}`;
+      : ''}
+
+    ${mySeniors(assigned, justLit)}`;
 }
 
 function callItem(c, { back, past, busyText }) {

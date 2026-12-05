@@ -6,6 +6,7 @@
 //   - "Contact dropping" (the 4-week trend flag)
 //   - "Needs a companion" (needs_match)
 //   - a missed call in the last 14 days
+//   - the senior asked for a call, or a volunteer raised a concern (src/care/)
 //
 // Order: the same as the Family Dashboard (dashboardSummary): Isolation risk,
 // then Needs a companion, then Check in soon, then Connected; within a group,
@@ -13,7 +14,9 @@
 //
 // Each senior gets ONE suggested next step, picked by fixed rules (first match
 // wins), so the same data always gives the same advice. No AI is used here.
+//   0. A volunteer raised a concern          -> follow up on it (src/care/)
 //   1. No companion                         -> find a first / new companion
+//   1b. The senior asked for a call          -> call them back
 //   2. 2+ cancellations by the current      -> find a new companion (re-match)
 //      companion in the last 2 weeks
 //   3. Isolation risk, 2x the alert days,   -> get local help
@@ -33,8 +36,11 @@ import { COMMUNITY, localHelpFor } from '../community.js';
 import { daysAgoText, formatDateTime, formatTime } from '../views/html.js';
 import { firstName, capitalize, missedCallsWithin, trendText, tCount } from './words.js';
 import { t } from '../i18n/index.js';
+import { noPhone } from '../roles/viewer.js';
 
 const SENIOR_SIDE = new Set(['no_answer', 'senior_unavailable']);
+// A call nobody answered is urgent for this many days, then it is an ordinary missed call.
+const NO_ANSWER_DAYS = 2;
 
 // Kept for other modules and tests; the rule itself lives in src/risk.js.
 export const isOnQueue = needsAttention;
@@ -51,6 +57,7 @@ function whenText(iso, now) {
 // weeks, down from 8 the 4 weeks before; 1 missed call in the last 2 weeks."
 export function reasonText(a, { missed, hadCompanion }) {
   const parts = [];
+  if (a.concerns > 0) parts.push(t('core.attention.reason.concern')); // [care]
   if (a.status === 'needs_match') {
     parts.push(hadCompanion ? t('core.attention.reason.noCompanion') : t('core.attention.reason.waitingFirst'));
     parts.push(a.lastContact
@@ -63,6 +70,7 @@ export function reasonText(a, { missed, hadCompanion }) {
   } else {
     parts.push(t('core.attention.reason.lastCheckIn', { when: daysAgoText(a.daysSince) }));
   }
+  if (a.asked) parts.push(t('core.attention.reason.asked', { when: daysAgoText(a.asked.days) })); // [care]
   if (a.trend.dropping) parts.push(trendText(a.trend));
   if (missed.length) parts.push(tCount('core.attention.reason.missed', missed.length));
   return t('core.attention.reason.sentence', { text: capitalize(parts.join(t('core.attention.reason.separator'))) });
@@ -73,7 +81,28 @@ export function suggestNextStep(a, { match, volunteer, missed, hadCompanion, thr
   const id = a.senior.id;
   const name = firstName(a.senior);
   const vName = volunteer ? firstName(volunteer) : t('core.attention.theirCompanion');
-  const caregiver = a.senior.caregiver?.name;
+  const caregiver = noPhone(a.senior.caregiver?.name); // a number typed into the name field is never shown
+
+  // [care] A volunteer's concern comes before everything else.
+  if (a.concerns > 0) {
+    // The senior said a logged call did not happen: a question to ask, not an alarm.
+    if (a.unconfirmed === a.concerns) {
+      return {
+        kind: 'concern',
+        title: t('core.attention.step.unconfirmed.title', { name }),
+        detail: t('core.attention.step.unconfirmed.detail', { name, volunteer: vName }),
+        href: `/seniors/${id}`,
+        linkText: t('core.attention.step.unconfirmed.link', { name }),
+      };
+    }
+    return {
+      kind: 'concern',
+      title: t('core.attention.step.concern.title'),
+      detail: t('core.attention.step.concern.detail', { name }),
+      href: '/help',
+      linkText: t('core.attention.step.concern.link'),
+    };
+  }
 
   if (a.status === 'needs_match' || !match) {
     return hadCompanion
@@ -91,6 +120,29 @@ export function suggestNextStep(a, { match, volunteer, missed, hadCompanion, thr
           href: `/admin/match?seniorId=${id}`,
           linkText: t('core.attention.step.firstCompanion.link', { name }),
         };
+  }
+
+  // [care] The senior did not pick up in the last two days: someone checks today.
+  const unanswered = missed[0];
+  if (unanswered && unanswered.missedReason === 'no_answer' && calendarDaysBetween(unanswered.scheduledFor, now) <= NO_ANSWER_DAYS) {
+    return {
+      kind: 'check_today',
+      title: t('core.attention.step.checkToday.title', { name }),
+      detail: t('core.attention.step.checkToday.detail', { name, when: whenText(unanswered.scheduledFor, now), who: caregiver || t('core.attention.theirFamily') }),
+      href: '/help',
+      linkText: t('core.attention.step.concern.link'),
+    };
+  }
+
+  // [care] The senior asked for a call: call back before anything else is planned.
+  if (a.asked) {
+    return {
+      kind: 'asked',
+      title: t('core.attention.step.asked.title', { name }),
+      detail: t('core.attention.step.asked.detail', { name, when: daysAgoText(a.asked.days), volunteer: vName }),
+      href: `/contacts?seniorId=${id}`,
+      linkText: t('core.attention.step.asked.link', { name }),
+    };
   }
 
   const conflicts = missed.filter((c) => c.missedReason === 'volunteer_conflict' && c.volunteerId === match.volunteerId).length;
@@ -193,10 +245,20 @@ export function buildAttentionQueue(store, now) {
       match,
       volunteer,
       missed: missed.map((c) => ({ ...c, volunteer: store.volunteer(c.volunteerId) })),
+      // [care] Open concerns, with who raised each and how many days ago.
+      concerns: (store.openConcernsForSenior?.(a.senior.id) ?? []).map((c) => ({
+        ...c,
+        days: Math.max(0, calendarDaysBetween(c.createdAt, now)),
+        volunteerName: store.volunteer(c.volunteerId)?.name || '',
+      })),
       reason: reasonText(a, facts),
       step: suggestNextStep(a, facts),
     };
   });
+  // [care] Today's urgent ones first: a volunteer's concern, then a call nobody
+  // answered, then a senior who asked for a call. The rest keep the dashboard's order.
+  const urgency = (item) => ({ concern: 3, check_today: 2, asked: 1 }[item.step.kind] || 0);
+  items.sort((a, b) => urgency(b) - urgency(a));
   // Seniors who aren't on the queue yet but are getting close.
   const comingUp = summary.filter((a) => !needsAttention(a) && a.status === 'due_soon');
   return { items, comingUp, thresholdDays };

@@ -61,7 +61,10 @@ export function registerFeatures(router, ctx) {
     render(req, res, {
       title: t('core.week.title', { name: volunteer.name }),
       active: 'volunteers',
-      body: myWeekPage(buildWeek(storeSeenBy(req.viewer, store), volunteer, now()), { busyText }), // [v2] a volunteer sees first names only
+      body: myWeekPage(
+        buildWeek(storeSeenBy(req.viewer, store), volunteer, now(), { assess: (id) => ctx.assess(store.senior(id)) }), // [v2] a volunteer sees first names only
+        { busyText, own: req.viewer?.kind === 'volunteer', justLit: typeof req.query.lit === 'string' ? req.query.lit : null }
+      ),
     });
   });
 

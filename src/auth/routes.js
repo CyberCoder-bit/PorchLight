@@ -95,7 +95,7 @@ export function registerAuth(router, ctx) {
       title: Object.keys(errors).length ? t('auth.fixForm', { title: t('auth.signIn.title') }) : t('auth.signIn.title'),
       active: 'sign-in',
       flash: Object.keys(errors).length ? false : undefined,
-      body: signInPage({ viewer: req.viewer, values, errors, next: safeBack(values.next ?? req.query.next) }),
+      body: signInPage({ viewer: req.viewer, values, errors, next: safeBack(values.next ?? req.query.next), coordinatorButton: Boolean(ctx.demo?.coordinatorButton) }),
     });
 
   router.get('/sign-in', (req, res) => showSignIn(req, res));
@@ -120,12 +120,19 @@ export function registerAuth(router, ctx) {
     res.redirect(nextFor(viewer, values.next) || `${viewer.home}?msg=signed_in`);
   });
 
+  // One-click demo people. The coordinator is on the list only where
+  // DEMO_COORDINATOR_BUTTON is set (a laptop someone is presenting from);
+  // everywhere else an admin can only sign in with the password.
+  // `next`: where to land (the tour uses it), if this person may open it.
   router.post('/sign-in/demo', async (req, res) => {
-    const email = DEMO_ACCOUNTS[str(req.body.as)];
+    const as = str(req.body.as);
+    const email = as === 'coordinator' && ctx.demo?.coordinatorButton ? SEED_ADMIN_EMAIL : DEMO_ACCOUNTS[as];
     const user = email ? store.userByEmail(email) : null;
-    if (!user || user.role === 'admin') return showSignIn(req, res, { errors: { email: t('auth.errors.demoMissing') } });
+    if (!user || (user.role === 'admin' && !ctx.demo?.coordinatorButton)) {
+      return showSignIn(req, res, { errors: { email: t('auth.errors.demoMissing') } });
+    }
     const viewer = await startSession(req, res, user);
-    res.redirect(`${viewer.home}?msg=signed_in`);
+    res.redirect(nextFor(viewer, str(req.body.next)) || `${viewer.home}?msg=signed_in`);
   });
 
   router.post('/sign-out', async (req, res) => {
@@ -246,6 +253,12 @@ export function registerAuth(router, ctx) {
     const { email, password } = checkAccount(req.body, errors);
     const langs = readLanguages(req.body);
     Object.assign(errors, langs.errors);
+    // [care] Age: under 18 needs a parent or guardian's yes, and means phone and video calls only.
+    const ageBand = ['adult', 'minor'].includes(str(req.body.ageBand)) ? str(req.body.ageBand) : '';
+    const guardianOk = str(req.body.guardianOk) === 'yes';
+    if (!ageBand) errors.ageBand = t('auth.errors.ageBand');
+    else if (ageBand === 'minor' && !guardianOk) errors.guardianOk = t('auth.errors.guardianOk');
+    Object.assign(values, { ageBand, guardianOk: ageBand === 'minor' && guardianOk });
     if (Object.keys(errors).length) {
       return showVolunteer(req, res, { values: { ...values, email, languages: langs.languages, translateHelp: langs.translateHelp }, errors });
     }
@@ -302,6 +315,10 @@ export function registerAuth(router, ctx) {
   // members and the coordinator keep them on their account.
   const languageHolder = (viewer, user) => (viewer.kind === 'senior' || viewer.kind === 'volunteer' ? viewer.person : user);
 
+  // Only seniors and volunteers are paired by language, so only they are asked
+  // which languages they speak.
+  const isPaired = (viewer) => viewer.kind === 'senior' || viewer.kind === 'volunteer';
+
   const showAccount = (req, res, { values, errors = {} } = {}) => {
     const viewer = req.viewer;
     const user = store.user(viewer.userId);
@@ -321,7 +338,8 @@ export function registerAuth(router, ctx) {
         values: shown,
         errors,
         familyCode: viewer.kind === 'senior' ? viewer.person.familyCode : null,
-        showLanguages: languageFieldsReady(),
+        showLanguages: languageFieldsReady() && isPaired(viewer),
+        pairedRole: isPaired(viewer),
       }),
     });
   };
@@ -336,7 +354,7 @@ export function registerAuth(router, ctx) {
     const values = { name: str(req.body.name), uiLanguage: str(req.body.uiLanguage) };
     nameError(values.name, errors, 'name');
     if (!isUiLanguage(values.uiLanguage)) errors.uiLanguage = t('auth.errors.uiLanguage');
-    const ready = languageFieldsReady();
+    const ready = languageFieldsReady() && isPaired(viewer);
     const langs = ready ? readLanguages(req.body) : { languages: languagesOf(holder), translateHelp: Boolean(holder?.translateHelp), errors: {} };
     Object.assign(errors, langs.errors);
     if (Object.keys(errors).length) {
@@ -376,6 +394,8 @@ export function registerAuth(router, ctx) {
     if (!volunteer || volunteer.status !== 'pending') throw ctx.httpError(404, t('auth.errors.nothingWaiting'));
     volunteer.status = d === 'approve' ? 'active' : 'declined';
     volunteer.decidedAt = ctx.now().toISOString();
+    // [care] What the coordinator ticked: orientation done, reference or background check done.
+    if (d === 'approve') volunteer.screening = { training: str(req.body.training) === 'yes', check: str(req.body.check) === 'yes' };
     store.save();
     res.redirect(`/admin/approvals?msg=${d === 'approve' ? 'approved' : 'declined'}`);
   });

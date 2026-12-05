@@ -40,7 +40,15 @@ test('helper: two sides, the notice before sending, the disclaimer, and its scri
   assert.equal(page.status, 200);
   assert.match(page.text, /I speak/);
   assert.match(page.text, /They speak/);
-  assert.match(page.text, /will be sent to an AI service \(Gemini, or Cloudflare Workers AI as a backup\) to be translated/);
+  // One notice before anything can be sent. AI is off here, so it says nothing leaves.
+  assert.equal((page.text.match(/Before you write:/g) || []).length, 1);
+  assert.match(page.text, /AI translation is off right now\. Only the sample messages and the phrase card can be translated, and nothing you write leaves PorchLight\./);
+  assert.doesNotMatch(page.text, /will be sent to an AI service/);
+  // With AI on, the same place says what will be sent.
+  const on = await makeApp({ live: true, baseUrl: 'http://127.0.0.1:9' }).get('/translate');
+  assert.equal((on.text.match(/Before you write:/g) || []).length, 1);
+  assert.match(on.text, /will be sent to an AI service \(Gemini, or Cloudflare Workers AI as a backup\) to be translated/);
+  assert.doesNotMatch(on.text, /AI translation is off/);
   assert.ok(page.text.includes(DISCLAIMER));
   assert.match(page.text, /<script src="\/translate\.js" defer><\/script>/);
   assert.doesNotMatch((await app.get('/messages')).text, /translate\.js/);

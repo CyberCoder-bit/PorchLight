@@ -1,6 +1,6 @@
 // The phone header: on narrow screens the nav bar becomes a "Menu" button (a
-// native <details>, no JavaScript needed), the AI badge shortens, and the
-// header stays compact at A++. Same harness as design.test.js: the real app on
+// native <details>, no JavaScript needed), the AI badge lives in the footer,
+// and the header stays compact at A++. Same harness as design.test.js: the real app on
 // a temporary data file.
 
 import { test, before, after } from 'node:test';
@@ -84,8 +84,12 @@ test('the Menu is a labeled native <details> whose page list comes right after i
   );
   // The list is the very next element: styles.css shows it with ".site-menu[open] + .site-nav".
   assert.match(header, /<\/details>\s*<nav class="site-nav" id="site-menu-nav" aria-label="Main menu">/);
-  // It comes after Accessibility, so the order on screen is the Tab order.
-  assert.ok(header.indexOf('class="a11y-menu"') < header.indexOf('class="site-menu"'));
+  // It comes straight after the brand and before Accessibility and Language,
+  // so the order on screen is the Tab order.
+  assert.match(header, /<span class="brand-name">[\s\S]*?<\/a>\s*<details class="site-menu">/);
+  assert.match(header, /<\/nav>\s*<div class="header-tools">/);
+  assert.ok(header.indexOf('class="site-menu"') < header.indexOf('class="a11y-menu"'));
+  assert.ok(header.indexOf('class="a11y-menu"') < header.indexOf('class="lang-menu"'));
 });
 
 test('both navs list the same pages, each with aria-current on the page you are on, and distinct labels', async () => {
@@ -110,7 +114,10 @@ test('signed in, the Menu shows only that person\'s pages, still marking the cur
   assert.deepEqual(links(navNamed(fam, 'Main')), links(menu));
   assert.deepEqual(current(menu), ['/dashboard']);
   // The header still says who is signed in, and Sign out is still there.
-  assert.match(headerOf(fam), /Signed in as <strong>/);
+  assert.match(
+    headerOf(fam),
+    /<div class="viewer-line">\s*<p><span class="visually-hidden">Signed in as<\/span> <a class="viewer-name" href="\/account"><strong>[^<]+<\/strong><span class="visually-hidden">: My account<\/span><\/a><\/p>/
+  );
   assert.match(headerOf(fam), /action="\/sign-out"/);
 });
 
@@ -151,21 +158,21 @@ test('the Menu button looks and behaves like the Accessibility button', async ()
   assert.match(cssBlock(css, NARROW), /\.site-menu-summary, \.a11y-summary \{ min-height: var\(--target-min\);/);
 });
 
-test('the AI badge shortens on narrow screens but screen readers still hear all of it', async () => {
-  const header = headerOf(await page('/'));
-  assert.match(
-    header,
-    /<a class="mode-badge mode-mock" href="\/about-ai"><span class="mode-badge-long">AI: Offline mode<\/span><span class="mode-badge-short" aria-hidden="true">AI: Offline<\/span><\/a>/
-  );
+test('the AI badge sits in the footer with its full wording at every width', async () => {
+  const body = await page('/');
+  const footer = body.slice(body.indexOf('<footer class="site-footer">'), body.indexOf('</footer>'));
+  assert.match(footer, /<p class="footer-status"><a class="mode-badge mode-mock" href="\/about-ai">AI: Offline mode<\/a><\/p>/);
+  // One badge on the page, and the compact header no longer carries it.
+  assert.equal((body.match(/class="mode-badge /g) || []).length, 1);
+  assert.doesNotMatch(headerOf(body), /mode-badge/);
+  // No short wording any more, so nothing is hidden from anyone: the link's
+  // name is "AI: Offline mode" on every screen and for screen readers.
+  assert.doesNotMatch(body, /mode-badge-(long|short)/);
   const css = stripComments(await (await fetch(`${base}/styles.css`)).text());
-  assert.match(css.replace(cssBlock(css, NARROW), ''), /\.mode-badge-short \{ display: none; \}/);
-  const narrow = cssBlock(css, NARROW);
-  assert.match(narrow, /\.mode-badge-short \{ display: inline; \}/);
-  // Visually hidden (clipped), never display: none, so the link's name stays "AI: Offline mode".
-  const long = /\.mode-badge-long \{([^}]*)\}/.exec(narrow);
-  assert.ok(long, 'a narrow rule for the full wording');
-  assert.match(long[1], /clip: rect\(0 0 0 0\)/);
-  assert.doesNotMatch(long[1], /display:\s*none|visibility:\s*hidden/);
+  assert.doesNotMatch(css, /mode-badge-(long|short)/);
+  for (const [, selectors, rule] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (/\.mode-badge(?![\w-])/.test(selectors)) assert.doesNotMatch(rule, /display:\s*none|visibility:\s*hidden|clip:/, selectors.trim());
+  }
 });
 
 test('app.js extends Escape, click-outside, and focus-out closing to the Menu, one menu open at a time', async () => {

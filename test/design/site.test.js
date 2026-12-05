@@ -14,6 +14,8 @@ import { createSparkService } from '../../src/sparks/index.js';
 import { buildConfig, ROOT_DIR } from '../../src/config.js';
 import { EN } from '../../src/i18n/index.js';
 import { SITE_RULES, EVERYONE } from '../../src/views/site/access.js';
+import { SITE_PAGES } from '../../src/views/site/index.js';
+import { SPARK_FIELDS_SENT } from '../../src/views/pages/home.js';
 import { sessionCookieFor } from '../helpers/server.js'; // [v2 accounts] real sessions
 
 process.env.TZ = 'America/Indiana/Indianapolis'; // match test/app.test.js
@@ -50,7 +52,7 @@ const links = (nav) => [...nav.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]);
 const current = (nav) => [...nav.matchAll(/<a href="([^"]+)" aria-current="page">/g)].map((m) => m[1]);
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-const SITE = ['/', '/how-it-works', '/for-seniors', '/for-volunteers', '/for-families', '/languages', '/safety', '/about'];
+const SITE = ['/', '/how-it-works', '/for-seniors', '/for-volunteers', '/for-families', '/languages', '/safety', '/about', '/roadmap'];
 
 test('every public page loads with one h1, the site header, and the new footer', async () => {
   for (const cookie of ['', 'textsize=xlarge']) {
@@ -59,7 +61,7 @@ test('every public page loads with one h1, the site header, and the new footer',
       assert.equal((body.match(/<h1[\s>]/g) || []).length, 1, `${p} has one h1`);
       assert.match(body, /<a class="button nav-cta" href="\/sign-up">Get started<\/a>/, p);
       const footer = body.slice(body.indexOf('<footer'));
-      for (const href of ['/safety', '/about', '/about-ai', '/tour']) assert.match(footer, new RegExp(`<a href="${href}">`), `${p} footer links ${href}`);
+      for (const href of ['/safety', '/about', '/about-ai', '/roadmap', '/tour']) assert.match(footer, new RegExp(`<a href="${href}">`), `${p} footer links ${href}`);
       assert.match(footer, /A student prototype for Nextech CSforGood 2026\. Everyone in the demo is fictional\./);
       assert.doesNotMatch(footer, /Reset demo data|Signed out, you can see every screen/);
       // No key left untranslated ("site.home.title" on screen means a missing key).
@@ -70,7 +72,15 @@ test('every public page loads with one h1, the site header, and the new footer',
 
 test('the public home: what PorchLight does, a sign-up path for each role, how it works, sourced facts, and the tour', async () => {
   const main = mainOf(await page('/'));
+  // The page opens with the full-width night band, so <main> brings no column of its own.
+  assert.match(main, /^<main id="main" tabindex="-1" class="full">/);
+  assert.match(main, /<section class="night-hero" aria-labelledby="hero-heading">/);
+  assert.ok(main.indexOf('class="night-hero"') < main.indexOf('<section class="site-section"'), 'the night band comes first');
   assert.match(main, /<h1 id="hero-heading">Leave the porch light on for older neighbors\.<\/h1>/);
+  // Then the four porch lights, each a picture with its name in words beside it.
+  assert.match(main, /<h2 id="lights-heading">Every senior has a porch light<\/h2>/);
+  const key = [...main.matchAll(/<li class="light-key-item">\s*<svg class="porch-mark pm-(\w+) pm-large"[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>\s*<div>\s*<h3>([^<]+)<\/h3>/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(key, [['on', 'Light on'], ['low', 'Burning low'], ['off', 'Light out'], ['none', 'Waiting for a companion']]);
   assert.match(main, /PorchLight matches an older adult with a volunteer who calls or visits every week/);
   for (const role of ['senior', 'volunteer', 'family']) assert.match(main, new RegExp(`<a class="button" href="/sign-up/${role}">`), role);
   assert.match(main, /href="\/sign-up"/);
@@ -103,7 +113,19 @@ test('each public page marks itself in the nav and ends with a way to sign up', 
 
 test('/safety says exactly what goes to AI, and what never does', async () => {
   const main = mainOf(await page('/safety'));
-  assert.match(main, /first name, their interests, their &quot;about me&quot; text with phone numbers and email addresses removed, and the number of days since the last call/);
+  const text = main.replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+  // One list, one line for each thing that is sent.
+  assert.match(text, /Conversation sparks send only what is in this list:<\/p>\s*<ul class="plain-list">/);
+  for (const line of [
+    "The senior's preferred first name",
+    'Their town',
+    'Their interests',
+    'Their "about me" text, with phone numbers and email addresses removed',
+    'How many days it has been since the last call or visit',
+  ]) assert.ok(text.includes(`<li>${line}</li>`), line);
+  const ai = text.slice(text.indexOf('id="ai-heading"'), text.indexOf('id="accounts-heading"'));
+  const sent = ai.slice(ai.indexOf('<ul class="plain-list">'), ai.indexOf('</ul>'));
+  assert.equal((sent.match(/<li>/g) || []).length, SPARK_FIELDS_SENT.length, 'nothing is sent that the list leaves out');
   assert.match(main, /only the text a person chooses to translate/);
   assert.match(main, /Never sent to AI: family contact details and call notes\./);
   for (const role of ['Seniors', 'Volunteers', 'Family members', 'Coordinators']) assert.match(main, new RegExp(`<dt>${role}</dt>`));
@@ -135,6 +157,8 @@ test('signed in, the header keeps the person\'s own nav', async () => {
 test('the public pages are open to everyone in the access table', () => {
   const paths = SITE_RULES.map((r) => r.path);
   for (const p of SITE.filter((x) => x !== '/')) assert.ok(paths.includes(p), p);
+  // Every page the site serves is in the list above, so each one is tested.
+  assert.deepEqual(Object.keys(SITE_PAGES).sort(), [...SITE].sort());
   for (const rule of SITE_RULES) {
     assert.equal(rule.method, 'GET');
     assert.deepEqual(rule.roles, EVERYONE);

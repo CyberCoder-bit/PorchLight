@@ -121,7 +121,8 @@ test("V2-B-02: a new companion does not see the previous volunteer's call notes 
     let res = await app.post('/admin/matches/m-harold-ethan/end', {}, { as: 'admin' });
     assert.equal(res.status, 303);
     const hal = store.senior('s-harold');
-    Object.assign(store.volunteer('v-sam'), { availability: [...hal.availability], contactMethods: ['phone', 'video', 'visit'], languages: hal.languages, town: hal.town });
+    // Hal prefers visits, so his new companion must be an adult who offers them.
+    Object.assign(store.volunteer('v-sam'), { availability: [...hal.availability], contactMethods: ['phone', 'video', 'visit'], languages: hal.languages, town: hal.town, ageBand: 'adult' });
     res = await app.post('/admin/matches', { seniorId: 's-harold', volunteerId: 'v-sam' }, { as: 'admin' });
     assert.equal(res.status, 303, 'Sam is matched with Hal');
 

@@ -78,8 +78,36 @@ test("each message shows in the reader's language, with a no-JS Show original li
   assert.match(original.text, /¡Qué buena idea, Linda!/);
   assert.match(original.text, /lang="es"/);
   assert.match(original.text, /Show translation/);
-  // The form says plainly what is sent, before anything is sent.
-  assert.match(page.text, /will be sent to an AI service \(Gemini, or Cloudflare Workers AI as a backup\) to be translated/);
+  // The thread is a list, and my own messages are marked so they sit on my side.
+  assert.match(page.text, /<ol class="thread" aria-label="[^"]+">/);
+  assert.match(page.text, /<li class="thread-item" id="msg-msg-rosa-linda-2">\s*<div class="bubble"/);
+  assert.match(page.text, /<li class="thread-item mine" id="msg-[\w-]+">\s*<div class="bubble"/);
+  // The form says plainly what is sent, before anything is sent. AI is off
+  // here, so there is one notice and it says that nothing leaves PorchLight.
+  const write = page.text.slice(page.text.indexOf('id="write"'), page.text.indexOf('</form>', page.text.indexOf('id="write"')));
+  assert.equal((write.match(/class="banner /g) || []).length, 1);
+  assert.match(write, /Before you write:<\/strong> AI translation is off right now\. Only the sample messages and the phrase card can be translated, and nothing you write leaves PorchLight\./);
+  assert.doesNotMatch(page.text, /will be sent to an AI service/);
+});
+
+test('the notice before writing: what is sent when AI is on, and nothing to say for a pair who share a language', async () => {
+  // AI on: one notice, and it names where the text goes.
+  const live = makeApp({ live: true, baseUrl: api.baseUrl });
+  api.setReply(() => translationReply('What a good idea, Linda!'));
+  const on = await live.get('/messages/m-rosa-linda', LINDA);
+  const write = on.text.slice(on.text.indexOf('id="write"'), on.text.indexOf('</form>', on.text.indexOf('id="write"')));
+  assert.equal((write.match(/class="banner /g) || []).length, 1);
+  assert.match(write, /will be sent to an AI service \(Gemini, or Cloudflare Workers AI as a backup\) to be translated\. Your name and your profile are not sent\./);
+  assert.match(write, /AI translation is on\./);
+  assert.doesNotMatch(write, /AI translation is off/);
+  // Hal and Ethan both speak English: with AI on they are still told.
+  const same = await live.get('/messages/m-harold-ethan', 'volunteer:v-ethan');
+  assert.match(same.text, /will be sent to an AI service/);
+  // With AI off nothing is translated and nothing leaves, so there is no notice at all.
+  const off = await makeApp().get('/messages/m-harold-ethan', 'volunteer:v-ethan');
+  assert.equal(off.status, 200);
+  assert.match(off.text, /id="write-heading"/);
+  assert.doesNotMatch(off.text, /Before you write|will be sent to an AI service|AI translation is off/);
 });
 
 test('posting: blank and over-500 text is refused; 500 emoji graphemes are fine; HTML is escaped', async () => {

@@ -89,6 +89,10 @@ export function timeZoneForCounty(county) {
 export const AAA_DIRECTORY_URL = 'https://www.in.gov/fssa/ddars/bba/area-agencies-on-aging/';
 const INDIANA_211_SOURCE = 'https://www.in.gov/fssa/indiana-211/';
 const TEXT_911_SOURCE = 'https://www.in911.net/text-for-911.html';
+// Checked December 1, 2026 on each official page.
+const APS_SOURCE = 'https://www.in.gov/fssa/ddars/bba/adult-protective-services/';
+const INDIANA_988_SOURCE = 'https://www.in.gov/fssa/dmha/update-on-988-in-indiana/';
+const CHECKED_CARE = '2026-12-01';
 
 // Added for every Indiana community, after its own resources.
 export const INDIANA_HELP = Object.freeze({
@@ -133,6 +137,51 @@ export const INDIANA_HELP = Object.freeze({
     source: AAA_DIRECTORY_URL,
     sources: [AAA_DIRECTORY_URL],
     checked: CHECKED,
+  },
+  // Indiana FSSA: "Indiana is a mandatory report state, meaning everyone is
+  // required by law to report cases of suspected neglect, battery or
+  // exploitation of an endangered adult to an APS unit or law enforcement."
+  // The same page: "APS is not an emergency responder".
+  aps: {
+    id: 'in-aps',
+    kind: 'aps',
+    name: 'Adult Protective Services (Indiana)',
+    shortName: "Indiana's Adult Protective Services hotline",
+    description:
+      'The State of Indiana (FSSA) takes reports of suspected neglect, battery, or exploitation of an endangered adult. In Indiana, everyone is required by law to report it. Reports are kept confidential. It is not an emergency responder: if someone is in immediate danger, call 911.',
+    situation: 'You think an older adult is being neglected, hurt, or taken advantage of.',
+    whenToUse:
+      'You have seen or heard something that makes you think an older adult is being neglected, hurt, or exploited (for example, for money). Volunteers: tell your coordinator too.',
+    phone: '800-992-6978',
+    phoneLabel: 'State hotline',
+    phones: [{ label: 'State hotline', number: '800-992-6978', source: APS_SOURCE }],
+    textLine: null,
+    url: APS_SOURCE,
+    urlLabel: 'Adult Protective Services, with online reporting (in.gov)',
+    source: APS_SOURCE,
+    sources: [APS_SOURCE],
+    checked: CHECKED_CARE,
+  },
+  // Indiana FSSA: "you can call or text 988 from anywhere in Indiana 24/7."
+  crisis988: {
+    id: 'in-988',
+    kind: 'crisis',
+    name: '988 Suicide & Crisis Lifeline',
+    shortName: '988',
+    description:
+      'For anyone in emotional distress, with thoughts of suicide, or in a mental health or substance use crisis. A trained crisis specialist answers, any hour of any day. It is free and confidential.',
+    situation: 'Someone says they see no point in going on, or is in emotional crisis.',
+    whenToUse:
+      'A senior, a volunteer, or you feel hopeless, or someone talks about not wanting to live. You can call for yourself or for someone else.',
+    phone: '988',
+    phoneLabel: 'Call or text 988 (24 hours a day, 7 days a week)',
+    phones: [{ label: 'Call or text 988 (24 hours a day, 7 days a week)', number: '988', source: INDIANA_988_SOURCE }],
+    textLine: null,
+    url: INDIANA_988_SOURCE,
+    urlLabel: '988 Indiana (in.gov)',
+    source: INDIANA_988_SOURCE,
+    sources: [INDIANA_988_SOURCE],
+    checked: CHECKED_CARE,
   },
   emergency: {
     id: 'emergency-911',
@@ -272,5 +321,5 @@ export const COMMUNITY = COMMUNITIES.carmel;
 // e.g. kind !== 'emergency'. No AI is involved at run time: this is fixed
 // data copied from the official pages cited with each entry.
 export function localHelpFor(community = COMMUNITY) {
-  return [...(community.help || []), INDIANA_HELP.in211, INDIANA_HELP.aaaDirectory, INDIANA_HELP.emergency];
+  return [...(community.help || []), INDIANA_HELP.in211, INDIANA_HELP.aps, INDIANA_HELP.crisis988, INDIANA_HELP.aaaDirectory, INDIANA_HELP.emergency];
 }

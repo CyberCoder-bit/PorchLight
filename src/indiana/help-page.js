@@ -21,7 +21,7 @@ const SOURCE_KEYS = {
 };
 
 // Resource ids -> the part of their catalog keys.
-const RESOURCE_KEYS = { 'in-aaa-directory': 'aaaDirectory', 'emergency-911': 'emergency' };
+const RESOURCE_KEYS = { 'in-aaa-directory': 'aaaDirectory', 'emergency-911': 'emergency', 'in-aps': 'aps', 'in-988': 'crisis988' };
 
 // A resource's text in the reader's language, or the profile's own words.
 export function helpText(r, field) {

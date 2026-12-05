@@ -2,8 +2,8 @@
 // the Gemini API (src/gemini.js). Without GEMINI_API_KEY, MOCK mode is used.
 //
 // PRIVACY: we send only what's needed to write good starters: the senior's
-// preferred first name, interest labels, their "about me" text, days since
-// last contact, and today's date and season. We never send caregiver
+// preferred first name, their town, interest labels, their "about me" text,
+// days since last contact, and today's date and season. We never send caregiver
 // details or volunteer call notes, and phone numbers or emails typed into
 // "about me" are removed first (redactContactDetails below). [v2] When the
 // senior's main language is not English, its name is sent too, so each
@@ -26,7 +26,7 @@ export function systemPromptFor(community = COMMUNITY) {
 
 Write exactly 3 conversation starters for the senior described in the user message.
 - Starter 1 opens the call and fits how long it has been since the last contact: a warm follow-up if it was recent, an easy catch-up after about a week, or a glad-to-reconnect opener after a longer gap. A long gap must never make the senior feel guilty or neglected; the volunteer owns the gap. If there has been no contact yet, write a friendly first-conversation opener.
-- Starters 2 and 3 each draw on a different interest or detail from the senior's profile. They can tie in the season or something local to ${town} when it fits naturally. Only mention a local place or event if you are sure it is real; otherwise keep it general.
+- Starters 2 and 3 each draw on a different interest or detail from the senior's profile. They can tie in the season or something local to the senior's own town (given in the user message) when it fits naturally. Only mention a local place or event if you are sure it is real; otherwise keep it general.
 - Each starter is one or two sentences, under 40 words, in the volunteer's voice, spoken out loud, and ends with an open-ended question.
 - Be warm and respectful. Talk to the senior as an adult with a lifetime of experience, never in a childish or patronizing way.
 - Do not bring up health, medications, money, grief, or loss unless the profile makes clear the senior wants to talk about it. Do not invent facts about the senior or their family.
@@ -118,6 +118,7 @@ export function buildUserMessage(input) {
   return [
     `Today: ${today} (${input.season})`,
     `Senior's preferred name: ${input.name}`,
+    ...(input.town ? [`Senior's town: ${input.town}, ${COMMUNITY.state}`] : []),
     `Interests: ${input.interests.map(interestLabel).join(', ') || 'none listed'}`,
     `About them: ${aboutMe || 'nothing else on file'}`,
     `Last contact with a PorchLight volunteer: ${lastContact}`,

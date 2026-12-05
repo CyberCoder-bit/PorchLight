@@ -34,23 +34,32 @@ export const DEMO_BUTTONS = [
   { as: 'family', key: 'auth.demo.family' },
 ];
 
-export function demoButtons() {
+// `next`: where the button lands (the tour uses it). `coordinator`: add the
+// coordinator, only where DEMO_COORDINATOR_BUTTON is set (see src/auth/routes.js).
+// The doorway shows the person's own initial (H for Hal), whatever the button says.
+const DEMO_NAME_KEYS = { senior: 'auth.demo.senior', 'senior-ar': 'auth.demo.seniorAr', volunteer: 'auth.demo.volunteer', 'volunteer-translate': 'auth.demo.volunteerTranslate', family: 'auth.demo.family', coordinator: 'auth.demo.coordinator' };
+export function demoButton({ as, label, next = '', className = 'button button-secondary person-button' }) {
+  const initial = [...t(DEMO_NAME_KEYS[as] || '')][0] || [...label][0] || '';
+  return html`<form method="post" action="/sign-in/demo" class="inline-form">
+            <input type="hidden" name="as" value="${as}">
+            ${next ? html`<input type="hidden" name="next" value="${next}">` : ''}
+            <button type="submit" class="${className}"><span class="door-avatar" aria-hidden="true">${initial}</span><span>${label}</span></button>
+          </form>`;
+}
+
+export function demoButtons({ coordinator = false } = {}) {
+  const people = coordinator ? [{ as: 'coordinator', key: 'auth.demo.coordinator' }, ...DEMO_BUTTONS] : DEMO_BUTTONS;
   return html`
     <section class="panel" aria-labelledby="demo-heading">
       <h2 id="demo-heading">${t('auth.demo.title')}</h2>
       <p>${t('auth.demo.intro')}</p>
-      <div class="button-row">
-        ${DEMO_BUTTONS.map(
-          (b) => html`<form method="post" action="/sign-in/demo" class="inline-form">
-            <input type="hidden" name="as" value="${b.as}">
-            <button type="submit" class="button button-secondary">${t(b.key)}</button>
-          </form>`
-        )}
+      <div class="button-row demo-people">
+        ${people.map((b) => demoButton({ as: b.as, label: t(b.key) }))}
       </div>
     </section>`;
 }
 
-export function signInPage({ viewer, values = {}, errors = {}, next }) {
+export function signInPage({ viewer, values = {}, errors = {}, next, coordinatorButton = false }) {
   return html`
     <h1>${t('auth.signIn.title')}</h1>
     ${errorSummary(errors)}
@@ -72,7 +81,7 @@ export function signInPage({ viewer, values = {}, errors = {}, next }) {
       </form>
       <p>${t('auth.signIn.noAccount')} <a href="/sign-up">${t('auth.signUp.link')}</a></p>
     </section>
-    ${demoButtons()}`;
+    ${demoButtons({ coordinator: coordinatorButton })}`;
 }
 
 export function tooManyPage({ kind }) {
@@ -164,6 +173,17 @@ export function volunteerSignUpPage({ values = {}, errors = {} }) {
       ${availabilityFieldset(values.availability || [], errors.availability)}
       ${methodCheckboxes(values.contactMethods || [], errors.contactMethods)}
       ${languageFieldset({ values, errors, legend: t('auth.fields.languages') })}
+      <fieldset class="choice-group${errors.ageBand || errors.guardianOk ? ' has-error' : ''}" id="field-ageBand" tabindex="-1">
+        <legend>${t('auth.fields.ageBand')}</legend>
+        <p class="hint">${t('auth.fields.ageBandHint')}</p>
+        ${errors.ageBand ? html`<p class="field-error" id="error-ageBand"><span aria-hidden="true">⚠ </span>${errors.ageBand}</p>` : ''}
+        <div class="choices">
+          <div class="choice"><input type="radio" id="ageBand-adult" name="ageBand" value="adult"${values.ageBand === 'adult' ? html` checked` : ''}><label for="ageBand-adult">${t('auth.fields.ageAdult')}</label></div>
+          <div class="choice"><input type="radio" id="ageBand-minor" name="ageBand" value="minor"${values.ageBand === 'minor' ? html` checked` : ''}><label for="ageBand-minor">${t('auth.fields.ageMinor')}</label></div>
+        </div>
+        ${errors.guardianOk ? html`<p class="field-error" id="field-guardianOk-error"><span aria-hidden="true">⚠ </span>${errors.guardianOk}</p>` : ''}
+        <div class="choice"><input type="checkbox" id="field-guardianOk" name="guardianOk" value="yes"${values.guardianOk ? html` checked` : ''}><label for="field-guardianOk">${t('auth.fields.guardianOk')}</label></div>
+      </fieldset>
       <button type="submit" class="button">${t('auth.signUp.create')}</button>
     </form>`;
 }
@@ -192,7 +212,7 @@ export function familySignUpPage({ values = {}, errors = {} }) {
 
 // ----- my account -----
 
-export function accountPage({ viewer, values, errors = {}, familyCode, showLanguages }) {
+export function accountPage({ viewer, values, errors = {}, familyCode, showLanguages, pairedRole = true }) {
   return html`
     <h1>${t('auth.account.title')}</h1>
     ${errorSummary(errors)}
@@ -215,7 +235,7 @@ export function accountPage({ viewer, values, errors = {}, familyCode, showLangu
         hint: t('auth.fields.uiLanguageHint'),
       })}
       ${showLanguages ? languageFieldset({ values, errors, legend: t('auth.fields.languages') }) : ''}
-      ${showLanguages ? '' : html`<p>${t('auth.account.spoken')} ${formatLanguages(values)}</p>`}
+      ${showLanguages || !pairedRole ? '' : html`<p>${t('auth.account.spoken')} ${formatLanguages(values)}</p>`}
       <button type="submit" class="button">${t('auth.account.save')}</button>
     </form>
     ${signOutForm('')}`;
@@ -233,8 +253,9 @@ export function waitingPage({ viewer, declined }) {
 // ----- coordinator: approvals -----
 
 export function approvalsPage({ volunteers, links }) {
-  const buttons = (action) => html`
-    <form method="post" action="${action}" class="inline-form">
+  const buttons = (action, checks = '') => html`
+    <form method="post" action="${action}" class="inline-form approve-form">
+      ${checks}
       <button type="submit" class="button button-small" name="decision" value="approve">${t('auth.approvals.approve')}</button>
     </form>
     <form method="post" action="${action}" class="inline-form">
@@ -251,7 +272,10 @@ export function approvalsPage({ volunteers, links }) {
             ({ volunteer, email }) => html`<li class="card">
               <p><strong>${volunteer.name}</strong>${volunteer.affiliation ? html`, ${volunteer.affiliation}` : ''} (${volunteer.town || ''})</p>
               <p class="muted">${email}</p>
-              <div class="button-row">${buttons(`/admin/approvals/volunteers/${volunteer.id}`)}</div>
+              <p>${t(volunteer.ageBand === 'minor' ? 'auth.approvals.minor' : volunteer.ageBand === 'adult' ? 'auth.approvals.adult' : 'auth.approvals.ageUnknown')}${volunteer.ageBand === 'minor' ? ` ${t(volunteer.guardianOk ? 'auth.approvals.guardianYes' : 'auth.approvals.guardianNo')}` : ''}</p>
+              <div class="button-row">${buttons(`/admin/approvals/volunteers/${volunteer.id}`, html`
+                <div class="choice"><input type="checkbox" id="training-${volunteer.id}" name="training" value="yes"><label for="training-${volunteer.id}">${t('auth.approvals.training')}</label></div>
+                <div class="choice"><input type="checkbox" id="check-${volunteer.id}" name="check" value="yes"><label for="check-${volunteer.id}">${t('auth.approvals.check')}</label></div>`)}</div>
             </li>`
           )}</ul>`
         : html`<p class="muted">${t('auth.approvals.noVolunteers')}</p>`}

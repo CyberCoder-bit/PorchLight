@@ -19,14 +19,16 @@ export const signOutForm = (extraClass = 'button-small') => html`
     <button type="submit" class="button button-secondary${extraClass ? ` ${extraClass}` : ''}">${t('auth.signOut.button')}</button>
   </form>`;
 
-// The line under the header.
+// Who is signed in, at the end of the header's top band: the name (a link to
+// My account) and Sign out. "Signed in as" is there for screen readers; on
+// screen the name beside the Sign out button says it.
 export function viewerLine(viewer) {
   if (!viewer) {
     return html`<div class="viewer-line"><p><a href="/sign-in">${t('auth.signIn.link')}</a> · <a href="/sign-up">${t('auth.signUp.link')}</a></p></div>`;
   }
   return html`
     <div class="viewer-line">
-      <p>${t('auth.viewerLine.signedInAs')} <strong>${viewer.label}</strong> · <a href="/account">${t('auth.nav.account')}</a></p>
+      <p><span class="visually-hidden">${t('auth.viewerLine.signedInAs')}</span> <a class="viewer-name" href="/account"><strong>${viewer.label}</strong><span class="visually-hidden">: ${t('auth.nav.account')}</span></a></p>
       ${signOutForm()}
     </div>`;
 }

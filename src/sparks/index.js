@@ -35,6 +35,7 @@ export function buildSparkInput(senior, contacts, now = new Date()) {
   return {
     seniorId: senior.id,
     name: senior.preferredName || senior.name.split(' ')[0],
+    town: senior.town || null, // the senior's own town, so a starter never asks about someone else's
     interests: senior.interests || [],
     aboutMe: senior.aboutMe || '',
     contactMethod: senior.contactMethod,

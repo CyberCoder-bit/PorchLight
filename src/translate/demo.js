@@ -50,18 +50,18 @@ const THREADS = [
     lines: [
       {
         from: 'volunteer', lang: 'en', daysAgo: 2, time: [17, 0],
-        text: "Hello Samira, I'm Jordan. I'm happy to meet you! Does Thursday afternoon work for a phone call?",
-        ar: 'مرحباً سميرة، أنا جوردان. يسعدني أن أتعرّف عليكِ! هل يناسبكِ بعد ظهر يوم الخميس لمكالمة هاتفية؟',
+        text: "Hello Samira, it's Jordan. Does Wednesday afternoon work for our next phone call?",
+        ar: 'مرحباً سميرة، معكِ جوردان. هل يناسبكِ بعد ظهر يوم الأربعاء لمكالمتنا الهاتفية القادمة؟',
       },
       {
         from: 'senior', lang: 'ar', daysAgo: 2, time: [19, 30],
-        text: 'أهلاً جوردان، شكراً لك. نعم، الخميس بعد الظهر مناسب جداً. سأحضّر الشاي ونتحدث.',
-        en: 'Hello Jordan, thank you. Yes, Thursday afternoon is very good. I will make some tea and we can talk.',
+        text: 'أهلاً جوردان، شكراً لك. نعم، الأربعاء بعد الظهر مناسب جداً. سأحضّر الشاي ونتحدث.',
+        en: 'Hello Jordan, thank you. Yes, Wednesday afternoon is very good. I will make some tea and we can talk.',
       },
       {
         from: 'volunteer', lang: 'en', daysAgo: 1, time: [12, 10],
-        text: "Great! I'll call you on Thursday at 2 PM. Talk soon.",
-        ar: 'رائع! سأتصل بكِ يوم الخميس الساعة الثانية بعد الظهر. نتحدث قريباً.',
+        text: "Great! I'll call you on Wednesday at 2 PM. Talk soon.",
+        ar: 'رائع! سأتصل بكِ يوم الأربعاء الساعة الثانية بعد الظهر. نتحدث قريباً.',
       },
     ],
   },

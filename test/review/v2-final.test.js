@@ -9,8 +9,11 @@ import { buildSeedData } from '../../src/seed.js';
 test('B1: "Hi Hal!" is shown to Hal only, not to his volunteer, the coordinator, or his family', async () => {
   const app = await startApp();
   try {
-    const welcome = /class="panel welcome"/;
-    assert.match(await (await app.get('/seniors/s-harold', { as: 'senior:s-harold' })).text(), welcome);
+    const welcome = /senior-welcome|Hi Hal!|Here is your PorchLight/;
+    const own = await (await app.get('/seniors/s-harold', { as: 'senior:s-harold' })).text();
+    assert.match(own, /<section class="porch-hero senior-welcome" aria-labelledby="welcome-heading">/);
+    assert.match(own, /<h1 id="welcome-heading">Hi Hal! Here is your PorchLight\.<\/h1>/);
+    assert.equal((own.match(/<h1[\s>]/g) || []).length, 1, 'the greeting is the page heading');
     for (const who of ['volunteer:v-ethan', 'admin', 'family:s-harold']) {
       assert.doesNotMatch(await (await app.get('/seniors/s-harold', { as: who })).text(), welcome, who);
     }

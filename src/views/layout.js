@@ -1,5 +1,6 @@
-// Page shell shared by every screen: skip link, header, navigation, AI mode
-// badge, Accessibility menu, feedback banner, and footer.
+// Page shell shared by every screen: skip link, header (name, Accessibility,
+// Language, who is signed in), navigation, feedback banner, and footer (with
+// the AI mode badge).
 
 import { html, raw } from './html.js';
 import { banner } from './components.js';
@@ -7,6 +8,7 @@ import { COMMUNITY } from '../community.js';
 import { navFor, viewerLine } from '../roles/views.js'; // [roles]
 import { currentLang, dirFor, t } from '../i18n/index.js'; // [v2 i18n]
 import { languagePicker } from '../i18n/picker.js'; // [v2 i18n]
+import { PORCH_DEFS, porchScene } from './porch.js';
 
 // Main navigation. `key` matches the `active` value a page passes to render(),
 // which marks that link with aria-current="page".
@@ -49,7 +51,10 @@ function nextStep(req) {
 function flashBanner(flash, req) {
   const kind = flash.kind || 'success';
   const classes = `flash flash-${kind}`;
-  return banner({ kind, text: flash.text, next: kind === 'success' ? nextStep(req) : null, extraClass: classes });
+  const message = banner({ kind, text: flash.text, next: kind === 'success' ? nextStep(req) : null, extraClass: classes });
+  // A porch light just came back on: show the porch lighting up beside the words,
+  // at the top of the page, where nobody can miss it.
+  return flash.relit ? html`<div class="relit">${porchScene('on', { className: 'ps-just-lit' })}${message}</div>` : message;
 }
 
 // ---------- Accessibility menu: text size, contrast, and theme ----------
@@ -211,15 +216,12 @@ function withPrintCopies(body) {
   );
 }
 
-// The badge holds its full wording and a short one. Narrow screens show the
-// short one ("AI: Offline") and keep the full one for screen readers, so the
-// link's name is always the full wording and starts with what is on screen.
+// The AI badge: whether the optional AI is on right now, in words, linking to
+// "How the AI works". It sits in the footer of every page (the header is for
+// finding your way, not for system status).
 function modeBadge(sparkMode) {
   const live = sparkMode.effective === 'live';
-  const [long, short] = live
-    ? [t('core.mode.liveLong'), t('core.mode.liveShort')]
-    : [t('core.mode.offlineLong'), t('core.mode.offlineShort')];
-  return html`<a class="mode-badge ${live ? 'mode-live' : 'mode-mock'}" href="/about-ai"><span class="mode-badge-long">${long}</span><span class="mode-badge-short" aria-hidden="true">${short}</span></a>`;
+  return html`<a class="mode-badge ${live ? 'mode-live' : 'mode-mock'}" href="/about-ai">${live ? t('core.mode.liveLong') : t('core.mode.offlineLong')}</a>`;
 }
 
 // The main nav's list. It is drawn twice (see siteMenu below), the same both times.
@@ -264,14 +266,15 @@ const MARK = raw(`<svg class="brand-mark" viewBox="0 0 48 48" width="48" height=
 const brandName = () => html`<span class="brand-name">Porch<span class="brand-name-light">Light</span></span>`;
 
 // Narrow screens (styles.css, "Menu") swap the nav bar for a "Menu" button
-// beside Accessibility. The button is a native <details>, so it opens and
-// closes with a click, Enter, or Space and needs no JavaScript. Its list is the
+// beside the brand. The button is a native <details>, so it opens and closes
+// with a click, Enter, or Space and needs no JavaScript. Its list is the
 // <nav> right after it: styles.css shows that nav only while Menu is open, so
 // the list opens right below the button and pushes the page down instead of
-// covering it. It comes after the Accessibility menu, so the order on screen
-// is the keyboard order. Exactly one of the two navs is ever displayed: this
-// one ("Main menu") on narrow screens, the bar ("Main") on wide ones. The other
-// is display: none, so screen readers meet a single navigation landmark.
+// covering it. It comes straight after the brand, first on screen and first
+// in the keyboard order; Accessibility and Language follow on the next row.
+// Exactly one of the two navs is ever displayed: this one ("Main menu") on
+// narrow screens, the bar ("Main") on wide ones. The other is display: none,
+// so screen readers meet a single navigation landmark.
 function siteMenu(links) {
   return html`
       <details class="site-menu">
@@ -283,6 +286,8 @@ function siteMenu(links) {
 }
 
 // `noindex`: pages search engines must not list (every /admin page; see render() in app.js).
+// `wide`: true for a wide page (dashboards, the public site); 'full' for a page
+// that opens with a full-width band and brings its own .wrap columns.
 export function layout({ title, active, body, req, ctx, flash, wide = false, noindex = false }) {
   const prefs = readPrefs(req.cookies);
   // color-scheme tells the browser how to draw native controls (date pickers,
@@ -295,6 +300,9 @@ export function layout({ title, active, body, req, ctx, flash, wide = false, noi
     ? html`<div class="site-nav-row">${navList(siteNavItems(), active)}${accountLinks(active)}</div>`
     : html`<div class="site-nav-row">${navList(navFor(req.viewer, adminNav()), active)}</div>`; // [roles]
   const signedIn = signedOut ? '' : viewerLine(req.viewer); // [roles]
+  const mainClass = wide === 'full' ? 'full' : wide ? 'wide' : '';
+  // On a full-width page the message sits in the same column as the sections.
+  const message = flash ? flashBanner(flash, req) : html`<div role="status" class="visually-hidden"></div>`;
   return html`<!DOCTYPE html>
 <html lang="${currentLang()}" dir="${dirFor()}" class="${htmlClass(prefs)}">
 <head>
@@ -315,40 +323,46 @@ export function layout({ title, active, body, req, ctx, flash, wide = false, noi
   <a class="skip-link" href="#main">${t('core.layout.skip')}</a>
 
   <header class="site-header">
-    <div class="header-inner">
-      <a class="brand" href="/" aria-label="${t('site.brand.home')}">
-        ${MARK}
-        ${brandName()}
-      </a>
-      <div class="header-tools">
-        ${modeBadge(ctx.sparks.modeInfo)}
-        ${accessibilityMenu(prefs, prefsReturnPath(req), hasTypedFields(req, body))}
-        ${languagePicker(req)}
+    <div class="header-top">
+      <div class="header-inner">
+        <a class="brand" href="/" aria-label="${t('site.brand.home')}">
+          ${MARK}
+          ${brandName()}
+        </a>
+        ${siteMenu(links)}
+        <div class="header-tools">
+          ${accessibilityMenu(prefs, prefsReturnPath(req), hasTypedFields(req, body))}
+          ${languagePicker(req)}
+        </div>
+        ${signedIn}
       </div>
-      ${siteMenu(links)}
     </div>
-    ${signedIn}
     <nav class="site-nav" aria-label="${t('core.layout.mainNav')}">
       ${links}
     </nav>
   </header>
-  <main id="main" tabindex="-1" class="${wide ? 'wide' : ''}">
-    ${flash ? flashBanner(flash, req) : html`<div role="status" class="visually-hidden"></div>`}
+  <main id="main" tabindex="-1" class="${mainClass}">
+    ${wide === 'full' && flash ? html`<div class="wrap flash-wrap">${message}</div>` : message}
     ${withPrintCopies(body)}
   </main>
   <footer class="site-footer">
     <div class="footer-inner">
       <p class="footer-brand"><a class="brand brand-footer" href="/" aria-label="${t('site.brand.home')}">${MARK}${brandName()}</a></p>
       <p class="footer-tagline">${t('site.footer.tagline')}</p>
-      <ul class="footer-links">
-        <li><a href="/safety">${t('site.footer.safety')}</a></li>
-        <li><a href="/about">${t('site.footer.about')}</a></li>
-        <li><a href="/about-ai">${t('site.footer.aboutAi')}</a></li>
-        <li><a href="/tour">${t('site.footer.tour')}</a></li>
-      </ul>
+      <div class="footer-row">
+        <ul class="footer-links">
+          <li><a href="/safety">${t('site.footer.safety')}</a></li>
+          <li><a href="/about">${t('site.footer.about')}</a></li>
+          <li><a href="/about-ai">${t('site.footer.aboutAi')}</a></li>
+          <li><a href="/roadmap">${t('site.footer.roadmap')}</a></li>
+          <li><a href="/tour">${t('site.footer.tour')}</a></li>
+        </ul>
+        <p class="footer-status">${modeBadge(ctx.sparks.modeInfo)}</p>
+      </div>
       <p class="footer-note">${t('site.footer.note')}</p>
     </div>
   </footer>
+  ${PORCH_DEFS}
 </body>
 </html>`;
 }

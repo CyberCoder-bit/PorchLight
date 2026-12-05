@@ -10,7 +10,7 @@
 // can be shown in the senior's language once that catalog is written.
 
 import { demoTranslation } from './demo.js';
-import { phraseMatch, phraseIn } from './phrases.js';
+import { phraseMatch, phraseIn, catalogCode } from './phrases.js';
 import { tIn } from '../i18n/index.js';
 import { SPARK_TEMPLATE_KEYS, GAP_PHRASE_KEYS } from '../sparks/templates.js';
 import { gapPhrase } from '../sparks/mock.js';
@@ -45,7 +45,7 @@ export function sparkTextIn(spark, lang, vars) {
   if (found.gap) {
     const gapKey = GAP_PHRASE_KEYS[found.gap];
     if (!gapKey || !phraseIn(lang, gapKey)) return null;
-    gap = tIn(lang, gapKey);
+    gap = tIn(catalogCode(lang), gapKey);
   }
-  return tIn(lang, found.key, { name: vars.name, town: vars.town, gap });
+  return tIn(catalogCode(lang), found.key, { name: vars.name, town: vars.town, gap });
 }

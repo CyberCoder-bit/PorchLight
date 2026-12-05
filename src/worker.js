@@ -25,7 +25,11 @@ export class PorchLightData extends DurableObject {
       );
       store.open();
       const modeInfo = await resolveSparkMode(config);
-      this.handle = createApp({ store, sparks: createSparkService(config, modeInfo) });
+      this.handle = createApp({
+        store,
+        sparks: createSparkService(config, modeInfo),
+        demo: { coordinatorButton: config.demoCoordinatorButton, autoResetHours: config.demoAutoResetHours },
+      });
     });
   }
 

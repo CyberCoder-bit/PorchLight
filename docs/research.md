@@ -76,6 +76,13 @@ What this means: Hamilton County's share of seniors (16.0%) is lower than the st
 but it's growing faster than almost anywhere in Indiana. Programs that work today will be asked to
 serve many more people.
 
+**Living alone in Hamilton County.** The Census Bureau's American Community Survey (2020-2024 5-year
+estimates, table B09020, Hamilton County, Indiana) counts 50,673 residents 65 and over (±89). Of
+them, 2,542 men (±364) and 8,448 women (±659) are householders living alone. Adding those two rows
+ourselves gives about 11,000 people, a little over one in five. (The sum and the share are our
+arithmetic, not a Census-published figure. Source: data.census.gov, table ACSDT5Y2024.B09020,
+checked December 1, 2026.)
+
 ### Why isolation matters for health
 
 | # | Finding | Exact wording in the source | Source |
@@ -113,15 +120,46 @@ checked November 3, 2026.
 | **Indiana 211** (Indiana FSSA) | Any Hoosier | "a free information and referral service that connects Hoosiers with help." Dial 2-1-1 or 866-211-9966 (available 24/7). | [S18] |
 | **Eldercare Locator** (U.S. Administration for Community Living) | Older adults and families nationwide | Connects people to local services for older adults: 1-800-677-1116. | [S19] |
 
+### Calling programs and software that already exist
+
+We went back on December 1, 2026 and looked harder, because "doesn't this already exist?" is a fair
+question. It does, in parts. Everything below is quoted from the page named.
+
+| What | What it does, in its own words | Source |
+|---|---|---|
+| **Shepherd's Center of Hamilton County, "Senior Phone Pal"** (a past volunteer listing, now closed, no date shown) | "You will have a set list of questions to discuss and be able to connect with them to help prevent isolation." "this opportunity is for those 18 years old and above." | volunteercentralindiana.org/opportunity/a335x000000fQi4AAE |
+| **CICOA** (article dated May 13, 2020) | "At CICOA, we have volunteers calling about 200 seniors every week." The figure is from 2020; the page doesn't say it is current. | cicoa.org/cicoa-seeks-volunteers-in-the-fight-against-social-isolation/ |
+| **Meals on Wheels of Central Indiana and Anthem, Friendly Visitor pilot** (July 2, 2026) | "MOWCI volunteers connect with Anthem members through regular phone calls and in-person visits." Highlights include "Tools to measure and track changes in social connection over time." | weeklyview.net/2026/07/02/friendly-visitor-program-pilot-program-begins/ |
+| **IU Health Congregational Care Network** (July 8, 2025) | "Connectors provide weekly telephone-based companionship for 12 weeks." "the proportion of patients with one or more emergency department visits declined from nearly 25 percent to less than 17 percent." | regenstrief.org/article/health-system-and-congregation-partnership-reduces-loneliness/ |
+| **Mon Ami** (software sold to aging agencies) | "Friendly calling phone system", "Volunteer matching system". A Kentucky agency's guide to it describes "The Friendly Calling Pairs Dashboard... real-time updates showing whether or not they are making calls at the expected frequency", with an On Schedule column of "Yes", "Partial", or "No" from calls in "the previous 7 days". | monami.io/products/integrated-volunteer-services; kipda.org (Mon Ami KY Telephone Reassurance Quick Reference, 2024) |
+| **Joy Calls** (an AI that phones the senior) | "Daily or weekly check-in calls to make sure your loved one is OK." "Daily summaries & alerts so you always know they're okay." "Joy is an AI companion for seniors designed to sound and feel human." | joycalls.ai |
+
+What this tells us:
+
+- **Matching, calling, and a staff dashboard of who is on schedule already exist.** Mon Ami sells
+  that to agencies. We would not claim it as new.
+- **A fixed list of questions already exists** for phone pals. Ours change with the person, the
+  days since the last call, and the season, and come in two languages.
+- **Family dashboards exist where an AI makes the call.** In PorchLight a person calls, and AI only
+  helps them get ready.
+- **What we could not find anywhere:** a view for the senior's *family* of whether a *volunteer's*
+  calls happened; a slow-fade flag (4 weeks against the 4 before); a senior confirming a visit;
+  and a program that pairs two people with no shared language and gives them starters in both.
+- **The local program we found required volunteers to be 18.** So in PorchLight, volunteers under 18
+  make phone and video calls only, with a parent or guardian's yes.
+
 **The gap PorchLight targets.** These programs connect volunteers and services with older adults.
 None of their public pages describe either of these:
 
 1. **A way for family to see whether contact is actually happening.** A grown child in another state
    usually finds out that calls stopped only when something goes wrong. PorchLight counts only
    completed calls and visits, and it flags "Isolation risk" and "Contact dropping" early.
-2. **Help for the volunteer with what to say.** A teenager calling an 88-year-old can run out of
-   things to say after "How are you?" PorchLight's Conversation Sparks give three starters based on
-   the senior's interests and how long it's been since the last call.
+2. **Help for the volunteer that changes with the person.** A teenager calling an 88-year-old can run
+   out of things to say after "How are you?" A set list of questions exists; PorchLight's Conversation
+   Sparks give three starters based on the senior's interests and how long it's been since the last
+   call, in the senior's language too.
+3. **A way to pair two people who share no language.** Language is a rule of matching, messages show
+   in each reader's own language, and starters come in both.
 
 Being fair about it: a website not mentioning a feature doesn't prove the program lacks it. Staff may
 track calls internally or coach volunteers in training.
@@ -145,7 +183,7 @@ language.
 Source: U.S. Census Bureau, American Community Survey (ACS) 2024 1-year estimates, table
 B16001 ("Language Spoken at Home by Ability to Speak English for the Population 5 Years and
 Over") and the shorter table C16001, for Indiana [L1] [L2]. We read the numbers through Census
-Reporter's copy of the same tables, because the Census data API now asks for a key [L3]. Each
+Reporter's copy of the same tables, which is easier to read than the Census data site [L3]. Each
 figure has a margin of error, shown as ±.
 
 - Indiana has 6,520,741 people age 5 and over. 5,788,880 of them speak only English at home.
@@ -258,8 +296,8 @@ All checked November 3, 2026.
 - **[S8]** Office of the U.S. Surgeon General. *Our Epidemic of Loneliness and Isolation: The U.S.
   Surgeon General's Advisory on the Healing Effects of Social Connection and Community*, 2023.
   https://www.hhs.gov/sites/default/files/surgeon-general-social-connection-advisory.pdf
-  (hhs.gov blocks automated downloads, so the quotes were checked against the Internet Archive's copy
-  of that same file:
+  (the hhs.gov file would not open for us on the day we checked, so the quotes were checked against
+  the Internet Archive's copy of that same file:
   https://web.archive.org/web/20250101013549/https://www.hhs.gov/sites/default/files/surgeon-general-social-connection-advisory.pdf.
   Page numbers are PDF pages.)
 - **[S9]** CDC. "Loneliness Puts Older Adults at Risk for Serious Medical Problems" (*Aging and
@@ -313,13 +351,10 @@ All checked November 3, 2026.
 
 - **A Census count for Burmese or Chin.** The ACS puts both inside "Other languages of Asia", so the
   Burmese and Chin numbers in section 4 come from local sources, not the Census.
-- **U.S. Census QuickFacts and the Census data API.** QuickFacts blocked automated access, and the
-  API now requires a key, so we couldn't confirm Hamilton County's 65+ living-alone figure there. We
-  used STATS Indiana for population counts, and the State of Aging report for living alone.
 - **A count of Indiana's Area Agencies on Aging.** The FSSA page lists 16 planning and service areas,
   and one agency (LifeStream Services) serves two of them. To avoid the 15-or-16 confusion, we don't
   state a count.
-- **CICOA's volunteer program details** (the volunteer page timed out). We describe only the services
-  shown on pages that loaded.
-- **AmeriCorps Seniors Senior Companion Program.** The page blocked automated access, so it isn't
-  listed.
+- **CICOA's volunteer program details.** The volunteer page would not load on the day we checked, so
+  we describe only the services shown on the pages we could read. Asking CICOA directly is on our list.
+- **AmeriCorps Seniors Senior Companion Program.** We couldn't open its page on the day we checked,
+  so it isn't listed.

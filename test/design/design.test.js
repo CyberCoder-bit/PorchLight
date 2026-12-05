@@ -56,27 +56,40 @@ const PAGES = [
   '/admin/match', '/admin/match?seniorId=s-eugene', '/admin/match?seniorId=s-harold', '/contacts', '/about-ai', '/admin/demo/reset',
 ];
 
-test('the demo tour renders and links to every fixed route, starting with a reset', async () => {
+test('the demo tour renders its 11 stops in four sections, each with a way in', async () => {
   const body = await page('/tour');
   assert.match(body, /<h1>The 2-minute demo tour<\/h1>/);
   const main = mainOf(body);
+  // Four sections, each with its own heading and a numbered list that carries on counting.
+  const sections = [...main.matchAll(/<section class="tour-section" aria-labelledby="tour-([a-z]+)">\s*<h2 id="tour-\1">/g)].map((m) => m[1]);
+  assert.deepEqual(sections, ['story', 'languages', 'coordinator', 'everyone']);
+  assert.deepEqual([...main.matchAll(/<ol class="tour-steps" role="list" start="(\d+)">/g)].map((m) => m[1]), ['1', '5', '7', '11']);
+  // The coordinator is signed in here, so the coordinator stops are plain
+  // links (the last one is the reset) and nobody is told to sign in first.
   const links = [...main.matchAll(/<a class="button[^"]*" href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
-  // [v2 accounts] Step 1 signs in as the coordinator first; steps 5 and 7 are
-  // one-click demo buttons (Ethan, then Mike), not links.
   assert.deepEqual(links, [
-    '/sign-in?next=%2Fadmin%2Fdemo%2Freset',
     '/admin/dashboard',
     '/admin/attention',
     '/admin/match?seniorId=s-eugene',
-    '/seniors/s-harold#sparks',
+    '/admin/demo/reset',
     '/help',
   ]);
-  const demos = [...main.matchAll(/<input type="hidden" name="as" value="([^"]+)">/g)].map((m) => m[1]);
-  assert.deepEqual(demos, ['volunteer', 'family']);
-  assert.equal((main.match(/action="\/sign-in\/demo"/g) || []).length, 2);
+  assert.doesNotMatch(main, /These stops need the coordinator sign-in/);
+  // The first six stops are one-click demo people, each landing on its own page.
+  const demos = [...main.matchAll(/<input type="hidden" name="as" value="([^"]+)">\s*<input type="hidden" name="next" value="([^"]+)">/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(demos, [
+    ['family', '/dashboard'],
+    ['volunteer', '/seniors/s-harold#sparks'],
+    ['volunteer', '/volunteers/v-ethan/week'],
+    ['senior', '/seniors/s-harold#ask'],
+    ['senior-ar', '/messages/m-samira-jordan'],
+    ['volunteer-translate', '/seniors/s-samira#sparks'],
+  ]);
+  assert.equal((main.match(/action="\/sign-in\/demo"/g) || []).length, 6);
+  assert.doesNotMatch(main, /name="as" value="(admin|coordinator)"/);
   // Numbered steps, each with one "what to notice" sentence.
-  assert.equal((main.match(/<h2>Step \d+: /g) || []).length, 8);
-  assert.equal((main.match(/What to notice:/g) || []).length, 8);
+  assert.deepEqual([...main.matchAll(/<h3>Step (\d+): /g)].map((m) => Number(m[1])), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  assert.equal((main.match(/What to notice:/g) || []).length, 11);
   // A no-JS A++ button that comes back to the tour.
   assert.match(main, /action="\/prefs\/text-size"/);
   assert.match(main, /name="back" value="\/tour"/);
@@ -91,10 +104,23 @@ test('the coordinator home explains the loop and offers the tour', async () => {
   const main = mainOf(body);
   assert.match(main, /href="\/tour"[^>]*>Take the 2-minute demo tour/);
   for (const step of ['Match', 'Connect', 'Spark', 'Watch']) assert.match(main, new RegExp(`</span> ${step}</h3>`));
-  // Hero copy comes from the community profile.
+  // The line above the heading comes from the community profile.
   assert.match(main, new RegExp(`Built for Indiana communities, starting in ${COMMUNITY.town}, ${COMMUNITY.county}`));
   // The "Needs attention today" panel links to the queue.
   assert.match(main, /href="\/admin\/attention"/);
+  // Work comes first: today's heading, the street, the counts, who needs
+  // attention, then the loop, and the demo tools last.
+  assert.match(main, /<h1 id="today-heading">Today<\/h1>/);
+  const order = ['id="today-heading"', '<section class="street"', '<section class="summary-tiles"', 'id="attention-heading"', 'id="loop-heading"', 'id="demo-heading"']
+    .map((mark) => main.indexOf(mark));
+  assert.ok(order.every((at) => at >= 0), 'every part of the home page is there');
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  const demo = main.slice(main.indexOf('id="demo-heading"'));
+  assert.match(demo, /^id="demo-heading">Showing the demo<\/h2>/);
+  assert.match(demo, /href="\/tour"/);
+  assert.match(demo, /<a class="button button-secondary" href="\/admin\/demo\/reset">Reset the demo data<\/a>/);
+  // The old welcome copy and the "Who are you?" cards are gone.
+  assert.doesNotMatch(main, /Who are you\?|Why it matters/);
 });
 
 test('the nav marks the current page with aria-current and includes the new sections', async () => {
@@ -189,7 +215,17 @@ test('the stylesheet keeps the design rules: press feedback, reduced motion, con
   assert.match(css, /@media \(prefers-contrast: more\)/);
   assert.match(css, /@media \(forced-colors: active\)/);
   assert.match(css, /@media print/);
-  assert.doesNotMatch(css, /backdrop-filter|blur\(/);
+  // Motion is a spring that settles without a bounce, with a plain curve for older browsers.
+  assert.match(css, /--spring-curve: linear\(0, [^;]+, 1\);/);
+  assert.match(css, /--spring: \d+ms var\(--spring-curve\);/);
+  assert.match(css, /--ease-out: cubic-bezier\(/);
+  // One see-through layer: only the riding nav bar blurs what is behind it
+  // (test/accessibility/contrast.test.js checks its colors and fallbacks).
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [, selector, rule] of plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (/backdrop-filter|blur\(/.test(rule)) assert.equal(selector.trim(), 'html.nav-stuck .site-header > .site-nav');
+  }
+  assert.match(plain, /html\.nav-stuck \.site-header > \.site-nav \{[^}]*backdrop-filter: [^;]*blur\(/);
   // No text smaller than 1rem: every rem/em font-size is at least 1 (or the small "aka" em tweak).
   const tooSmall = [...css.matchAll(/font-size:\s*(0?\.\d+)rem/g)].map((m) => m[0]);
   assert.deepEqual(tooSmall, []);

@@ -105,10 +105,15 @@ function ignoreList() {
     .sort((a, b) => b.length - a.length); // longest first, so "Hal Whitaker" goes before "Hal"
 }
 
+// /about-ai prints the exact lines that are sent to the AI for a made-up
+// senior. That prompt is always English (src/sparks/live.js) and the box is
+// marked lang="en", so it is the one piece of page text that skips t().
+const AI_EXAMPLE = /<pre class="ai-example" lang="en" dir="ltr"[^>]*>[\s\S]*?<\/pre>/g;
+
 async function check(p, who, options) {
   const res = await request(p, who, options);
   const page = await res.text();
-  return { status: res.status, left: unwrappedText(mainOf(page), ignoreList()) };
+  return { status: res.status, left: unwrappedText(mainOf(page).replace(AI_EXAMPLE, ' '), ignoreList()) };
 }
 
 // Every page's leftover text, so one run lists all of them.
@@ -128,6 +133,12 @@ test('pseudo-locale: every page in src/views/pages shows its words through t() (
     for (const p of ADMIN_PAGES) results.push([p, await check(p, 'admin')]);
     for (const [p, r] of results) assert.equal(r.status, 200, p);
     assert.deepEqual(leftovers(results), {});
+    // The English example is there, labeled through t(), and only on /about-ai.
+    const about = mainOf(await (await request('/about-ai', 'admin')).text());
+    assert.match(about, /<pre class="ai-example" lang="en" dir="ltr" tabindex="0" aria-label="⟦[^"]+⟧">Today: /);
+    for (const p of ADMIN_PAGES.filter((x) => x !== '/about-ai')) {
+      assert.doesNotMatch(await (await request(p, 'admin')).text(), /class="ai-example"/, p);
+    }
   });
 });
 

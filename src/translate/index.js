@@ -14,6 +14,7 @@
 
 import { t, currentLang } from '../i18n/index.js';
 import { noPhone } from '../roles/viewer.js';
+import { languagesOf } from '../i18n/fields.js';
 import { createTranslateService } from './service.js';
 import { canUseThread } from './access.js';
 import { isTranslateLanguage, languageLabel } from './phrases.js';
@@ -107,16 +108,22 @@ export function registerTranslate(router, ctx) {
         const display = showingOriginal
           ? { text: message.text, status: 'same', notice: null }
           : await service.translate({ text: message.text, from: message.lang, to: reader, userKey, allowAi: message.aiOk === true });
-        return { message, author: authorName(message, match), display, showingOriginal };
+        const mine = Boolean(req.viewer) && message.fromKind === req.viewer.kind && (message.fromId || null) === (req.viewer.id || null);
+        return { message, author: authorName(message, match), mine, display, showingOriginal };
       })
     );
+    // With AI translation off, a pair who share a main language never needs a
+    // translation, so the "nothing leaves PorchLight" notice would only puzzle them.
+    const { senior: pairSenior, volunteer: pairVolunteer } = pairNames(match);
+    const mainLang = (person) => languagesOf(person)[0]?.code || 'en';
+    const showNotice = service.mode === 'live' || mainLang(pairSenior) !== mainLang(pairVolunteer);
     const canPost = match.active && canUseThread(req.viewer, match);
     render(req, res, {
       title: Object.keys(errors).length ? t('translate.form.fixTitle', { title: threadTitle(req.viewer, match) }) : threadTitle(req.viewer, match),
       active: 'messages',
       status,
       flash: Object.keys(errors).length ? false : undefined,
-      body: threadPage({ match, title: threadTitle(req.viewer, match), shown, form, errors, mode: service.mode, canPost }),
+      body: threadPage({ match, title: threadTitle(req.viewer, match), shown, form, errors, mode: service.mode, canPost, showNotice }),
     });
   }
 

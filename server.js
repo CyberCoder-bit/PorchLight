@@ -18,7 +18,8 @@ const { seeded } = store.open();
 const modeInfo = await resolveSparkMode(config);
 const sparks = createSparkService(config, modeInfo);
 
-const server = createNodeServer({ handle: createApp({ store, sparks }), publicDir: path.join(ROOT_DIR, 'public') });
+const demo = { coordinatorButton: config.demoCoordinatorButton, autoResetHours: config.demoAutoResetHours };
+const server = createNodeServer({ handle: createApp({ store, sparks, demo }), publicDir: path.join(ROOT_DIR, 'public') });
 
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
@@ -37,6 +38,8 @@ server.listen(config.port, config.host, () => {
   console.log(`  Data:  ${config.dataFile}${seeded ? ' (created with demo data)' : ''}`);
   console.log(`  AI:    ${modeInfo.effective.toUpperCase()} mode. ${modeInfo.reason}`);
   if (modeInfo.warning) console.log(`  Note:  ${modeInfo.warning}`);
+  if (demo.coordinatorButton) console.log('  Demo:  one-click coordinator sign-in is ON (for presenting; never on a public site)');
+  if (demo.autoResetHours) console.log(`  Demo:  demo data starts over every ${demo.autoResetHours} hours`);
   console.log('  Stop:  press Ctrl+C');
   console.log('');
 });

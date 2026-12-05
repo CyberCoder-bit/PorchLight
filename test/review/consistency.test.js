@@ -92,11 +92,12 @@ test('B-04: home, dashboard, and /attention agree on how many seniors need atten
 test('B-03: tour step "Ethan\'s week" shows a call to log right after a reset', async () => {
   await reset();
   const tour = await page('/tour');
-  const step = tour.split('<li class="card tour-step">').find((s) => /one click to log a call/.test(s));
-  assert.ok(step, 'the tour has a "log a call" step');
+  const step = tour.split('<li class="card tour-step"').find((s) => /Press &quot;Log this visit&quot;/.test(s));
+  assert.ok(step, 'the tour has a "log the visit" step');
+  const href = TOUR_STEPS.find((s) => /Press "Log this visit"/.test(s.notice)).href;
   // [v2 accounts] The step is a one-click demo button (sign in as Ethan); it lands on his week.
-  assert.match(step, /action="\/sign-in\/demo"[\s\S]*name="as" value="volunteer"/);
-  const href = TOUR_STEPS.find((s) => /one click to log a call/.test(s.notice)).href;
+  assert.match(step, /action="\/sign-in\/demo"[\s\S]*name="as" value="volunteer">\s*<input type="hidden" name="next" value="\/volunteers\/v-ethan\/week">/);
+  assert.equal(href, '/volunteers/v-ethan/week');
   const html = await page(href);
   assert.match(html, /<button type="submit" class="button">Log this (call|visit)/, `${href} has nothing to log after a reset: ${(html.match(/Coming up \(\d+\)/) || [''])[0]}`);
 });

@@ -19,6 +19,8 @@
 //      help, a pair with no shared language is still eligible. It gets no
 //      language points, the breakdown says "No shared language: both use
 //      translate help", and the result has usesTranslateHelp: true.
+//   g) [care] a volunteer who said they are under 18 (ageBand 'minor') is not
+//      suggested for in-person visits: phone and video calls only.
 //   If any rule fails, the volunteer is listed as "not eligible" with the reason.
 //
 // STEP 2: Score the eligible volunteers.
@@ -97,6 +99,8 @@ export function scorePair(senior, volunteer, currentLoad = 0) {
   if (offersMethod && senior.contactMethod === 'visit' && seniorCounty && volunteerCounty && seniorCounty !== volunteerCounty) {
     problems.push(t('core.match.tooFar', { county: volunteerCounty }));
   }
+  // [care] rule g: a volunteer under 18 does not visit a senior at home.
+  if (offersMethod && senior.contactMethod === 'visit' && volunteer.ageBand === 'minor') problems.push(t('core.match.minorNoVisits'));
   // [v2] rule e: only approved volunteers.
   if (volunteer.status === 'pending') problems.push(t('lang.match.pending'));
   // [v2] rule f: a shared language, unless both use translate help.

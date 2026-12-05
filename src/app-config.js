@@ -28,5 +28,10 @@ export function buildAppConfig(env = {}) {
     // [v2 translate] AI translations per day (Indiana calendar day): per account, and for everyone together.
     translateDailyPerAccount: toInt(env.TRANSLATE_DAILY_PER_ACCOUNT, 30, 0, 10000),
     translateDailyTotal: toInt(env.TRANSLATE_DAILY_TOTAL, 300, 0, 100000),
+    // Demo helpers, both off unless asked for (docs/setup.md, "Showing the demo"):
+    // a one-click coordinator sign-in for a laptop you are presenting from, and
+    // fresh demo data every so many hours so the story's dates never go stale.
+    demoCoordinatorButton: ['1', 'true', 'yes'].includes(String(env.DEMO_COORDINATOR_BUTTON || '').toLowerCase()),
+    demoAutoResetHours: toInt(env.DEMO_AUTO_RESET_HOURS, 0, 0, 24 * 30),
   };
 }

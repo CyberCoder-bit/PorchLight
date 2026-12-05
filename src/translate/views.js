@@ -19,14 +19,12 @@ export function disclaimer() {
   return html`<p class="small muted translate-disclaimer">${t('translate.disclaimer')}</p>`;
 }
 
-// Said plainly BEFORE anything can be sent: what goes to the AI, and whether AI is on.
+// Said plainly BEFORE anything can be sent. One notice, never two: with AI
+// translation on, what will be sent; with it off, that nothing leaves.
 export function aiNotice(mode) {
-  return banner({
-    kind: 'status',
-    word: t('translate.notice.word'),
-    text: t('translate.notice.sent'),
-    body: html`<p>${mode === 'live' ? t('translate.notice.liveOn') : t('translate.notice.liveOff')}</p>`,
-  });
+  return mode === 'live'
+    ? banner({ kind: 'status', word: t('translate.notice.word'), text: t('translate.notice.sent'), body: html`<p>${t('translate.notice.liveOn')}</p>` })
+    : banner({ kind: 'status', word: t('translate.notice.word'), text: t('translate.notice.liveOff') });
 }
 
 const NOTICE_KEYS = { needsAi: 'translate.unavailable.needsAi', limit: 'translate.unavailable.limit', error: 'translate.unavailable.error' };
@@ -55,14 +53,16 @@ export function messagesListPage({ pairs, showBoth }) {
 
 // ---------- /messages/:matchId ----------
 
-// shown: [{ message, author, display: { text, lang, status, notice }, showingOriginal }]
-export function threadPage({ match, title, shown, form = {}, errors = {}, mode, canPost }) {
+// shown: [{ message, author, mine, display: { text, lang, status, notice }, showingOriginal }]
+// `showNotice`: false for a pair who share a language while AI translation is
+// off (nothing is translated and nothing leaves, so there is nothing to say).
+export function threadPage({ match, title, shown, form = {}, errors = {}, mode, canPost, showNotice = true }) {
   const reader = currentLang();
   return html`
     ${backLink('/messages', t('translate.thread.back'))}
     <h1>${title}</h1>
     ${shown.length
-      ? html`<ol class="card-list" aria-label="${t('translate.thread.listLabel')}">
+      ? html`<ol class="thread" aria-label="${t('translate.thread.listLabel')}">
         ${shown.map((item, i) => messageItem(match, item, reader, i === shown.length - 1))}
       </ol>`
       : emptyState(html`<p><strong>${t('translate.thread.emptyTitle')}</strong> ${canPost ? t('translate.thread.emptyBody') : ''}</p>`)}
@@ -70,7 +70,7 @@ export function threadPage({ match, title, shown, form = {}, errors = {}, mode, 
       ? html`
       <section class="panel" aria-labelledby="write-heading" id="write">
         <h2 id="write-heading">${t('translate.form.heading')}</h2>
-        ${aiNotice(mode)}
+        ${showNotice ? aiNotice(mode) : ''}
         ${errorSummary(errors)}
         <form method="post" action="/messages/${match.id}" class="stack-form" novalidate>
           ${selectField({ name: 'lang', label: t('translate.form.langLabel'), options: languageOptions(), value: form.lang || reader, error: errors.lang })}
@@ -84,15 +84,17 @@ export function threadPage({ match, title, shown, form = {}, errors = {}, mode, 
             <button type="submit" class="button">${t('translate.form.send')}</button>
           </div>
         </form>
+        <p class="muted">${t('translate.form.oversight')}</p>
       </section>`
       : html`<p class="muted">${t('translate.thread.ended')}</p>`}`;
 }
 
-function messageItem(match, { message, author, display, showingOriginal }, reader, isLast) {
+function messageItem(match, { message, author, mine, display, showingOriginal }, reader, isLast) {
   const translated = display.status !== 'same' && display.status !== 'unavailable' && !showingOriginal;
   const base = `/messages/${match.id}`;
   return html`
-    <li class="card" id="msg-${message.id}"${isLast ? html` tabindex="-1"` : ''}>
+    <li class="thread-item${mine ? ' mine' : ''}" id="msg-${message.id}">
+      <div class="bubble"${isLast ? html` tabindex="-1"` : ''}>
       <p class="card-meta"><strong>${author}</strong> · ${formatDateTime(message.createdAt)}</p>
       ${translated
         ? html`
@@ -108,6 +110,7 @@ function messageItem(match, { message, author, display, showingOriginal }, reade
             : display.status === 'unavailable'
               ? html`<p class="small muted">${unavailableText(display.notice)} ${t('translate.message.original', { language: languageLabel(message.lang) })}</p>`
               : ''}`}
+      </div>
     </li>`;
 }
 
@@ -196,10 +199,19 @@ function helperSide({ id, heading, langLabel, textLabel, side, outHeading, resul
 // ---------- bilingual sparks (the senior profile page) ----------
 
 // One spark in a second language, under the main text.
-export function sparkSecondLanguage(lang, text) {
-  return text
-    ? html`<p class="spark-text" lang="${lang}" dir="${dirOf(lang)}"><span class="visually-hidden">${t('translate.spark.inLanguage', { language: languageLabel(lang) })} </span>${text}</p>`
-    : html`<p class="spark-basis">${t('translate.spark.notReady', { language: languageLabel(lang) })}</p>`;
+// With `card` (an id) and the English text, it can also be opened as a card
+// that fills the screen: the senior's language very large, English under it,
+// to hold up or read aloud. The card is plain CSS (:target), no JavaScript.
+export function sparkSecondLanguage(lang, text, { card = '', english = '' } = {}) {
+  if (!text) return html`<p class="spark-basis">${t('translate.spark.notReady', { language: languageLabel(lang) })}</p>`;
+  return html`<p class="spark-text" lang="${lang}" dir="${dirOf(lang)}"><span class="visually-hidden">${t('translate.spark.inLanguage', { language: languageLabel(lang) })} </span>${text}</p>${card
+    ? html`<p class="say-open"><a href="#${card}">${t('translate.spark.showLarge')}</a></p>
+      <div class="say-card" id="${card}">
+        <p class="say-main" lang="${lang}" dir="${dirOf(lang)}">${text}</p>
+        <p class="say-english" lang="en" dir="ltr">${english}</p>
+        <p><a class="button button-night button-large" href="#sparks">${t('translate.spark.close')}</a></p>
+      </div>`
+    : ''}`;
 }
 
 const mainLanguage = (person) => languagesOf(person)[0]?.code || 'en';
@@ -216,13 +228,13 @@ export function sparkLanguages(senior, volunteer) {
 }
 
 // The extra lines under one spark (empty when both speak the same language).
-export function bilingualSpark(spark, { senior, volunteer, sparkSet }) {
+export function bilingualSpark(spark, { senior, volunteer, sparkSet, index = 0 }) {
   const langs = sparkLanguages(senior, volunteer);
   if (!langs.length) return '';
   const vars = {
     name: senior.preferredName || String(senior.name || '').split(' ')[0],
-    town: COMMUNITY.town,
+    town: senior.town || COMMUNITY.town, // the same town the spark was written with (src/sparks/mock.js)
     daysSince: sparkSet?.inputs?.daysSince ?? null,
   };
-  return langs.map((lang) => sparkSecondLanguage(lang, sparkTextIn(spark, lang, vars)));
+  return langs.map((lang) => sparkSecondLanguage(lang, sparkTextIn(spark, lang, vars), { card: index ? `say-${index}-${lang}` : '', english: spark.text }));
 }

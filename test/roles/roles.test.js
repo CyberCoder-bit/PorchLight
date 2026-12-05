@@ -72,24 +72,32 @@ test('the old coordinator addresses: admin goes to /admin, everyone else to the 
   assert.equal((await get('/match?seniorId=s-eugene', 'admin')).headers.get('location'), '/admin/match?seniorId=s-eugene');
 });
 
+// The header line: "Signed in as" for screen readers, then the name as a link to My account.
+const signedInAs = (label) =>
+  new RegExp(`<div class="viewer-line">\\s*<p><span class="visually-hidden">Signed in as</span> <a class="viewer-name" href="/account"><strong>${label}</strong><span class="visually-hidden">: My account</span></a></p>`);
+
 test('signed in: the header says who, the nav shows only allowed pages', async () => {
   reset();
   const fam = await text('/dashboard', 'family:s-harold');
-  assert.match(fam, /Signed in as <strong>Mike Whitaker \(Hal&#39;s family\)<\/strong>/);
+  assert.match(fam, signedInAs('Mike Whitaker \\(Hal&#39;s family\\)'));
+  // The line sits inside the header's top band, after Accessibility and Language.
+  const header = fam.slice(fam.indexOf('<header class="site-header">'), fam.indexOf('</header>'));
+  assert.ok(header.indexOf('class="header-tools"') < header.indexOf('class="viewer-line"'));
+  assert.ok(header.indexOf('class="viewer-line"') < header.indexOf('<nav class="site-nav" aria-label="Main">'));
   assert.match(fam, /<form method="post" action="\/sign-out"/);
   assert.deepEqual(navLinks(fam), ['/dashboard', '/seniors/s-harold', '/account', '/help']);
   assert.match(navOf(fam), /<a href="\/dashboard" aria-current="page">Family Dashboard<\/a>/);
 
   const vol = await text('/volunteers/v-ethan/week', 'volunteer:v-ethan');
-  assert.match(vol, /Signed in as <strong>Ethan Brooks \(volunteer\)<\/strong>/);
+  assert.match(vol, signedInAs('Ethan Brooks \\(volunteer\\)'));
   assert.deepEqual(navLinks(vol), ['/volunteers/v-ethan/week', '/contacts', '/messages', '/account', '/help']);
 
   const sen = await text('/seniors/s-harold', 'senior:s-harold');
-  assert.match(sen, /Signed in as <strong>Harold Whitaker<\/strong>/);
+  assert.match(sen, signedInAs('Harold Whitaker'));
   assert.deepEqual(navLinks(sen), ['/seniors/s-harold', '/messages', '/account', '/help']);
 
   const coord = await text('/admin/attention', 'admin');
-  assert.match(coord, /Signed in as <strong>Casey Reed \(coordinator\)<\/strong>/);
+  assert.match(coord, signedInAs('Casey Reed \\(coordinator\\)'));
   assert.deepEqual(navLinks(coord), ['/admin', '/admin/seniors', '/admin/volunteers', '/admin/match', '/contacts', '/admin/dashboard', '/admin/attention', '/admin/approvals', '/help']);
 });
 
@@ -151,8 +159,12 @@ test('volunteer: can act on their own calls only (GET and POST checked on the se
   assert.equal(store.contacts.find((c) => c.id === halVisit.id).status, 'scheduled', 'nothing changed');
   res = await post(`/contacts/${halVisit.id}/complete`, { back: '/volunteers/v-ethan/week' }, ethan);
   assert.equal(res.status, 303);
-  assert.equal(res.headers.get('location'), '/volunteers/v-ethan/week?msg=completed');
+  // Hal had gone 12 days without a visit, so this one turns his porch light back on.
+  assert.equal(res.headers.get('location'), '/volunteers/v-ethan/week?msg=completed&lit=s-harold');
   assert.equal(store.contacts.find((c) => c.id === halVisit.id).status, 'completed');
+  assert.match(await text(res.headers.get('location'), ethan), /Marked as completed\. The dashboard is updated\. Hal&#39;s porch light is back on\./);
+  // Someone who may not see Hal gets the plain message, whatever the address says.
+  assert.doesNotMatch(await text('/volunteers/v-maya/week?msg=completed&lit=s-harold', 'volunteer:v-maya'), /porch light is back on|Hal/);
 
   res = await post('/seniors/s-harold/sparks', { variant: '0', back: '/volunteers/v-ethan/week' }, ethan);
   assert.equal(res.status, 303);
@@ -285,7 +297,7 @@ test('names in the "Signed in as" line are escaped', async () => {
   hal.preferredName = '<img src=x onerror=alert(1)>';
   const body = await text('/dashboard', 'family:s-harold');
   assert.doesNotMatch(body, /<script>alert|<img src=x/);
-  assert.match(body, /Signed in as <strong>&lt;script&gt;alert\(&quot;fam&quot;\)&lt;\/script&gt; \(&lt;img src=x onerror=alert\(1\)&gt;&#39;s family\)<\/strong>/);
+  assert.match(body, signedInAs('&lt;script&gt;alert\\(&quot;fam&quot;\\)&lt;/script&gt; \\(&lt;img src=x onerror=alert\\(1\\)&gt;&#39;s family\\)'));
   reset();
 });
 

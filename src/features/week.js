@@ -20,7 +20,10 @@ export function zoneAbbreviation(date) {
   return formatLocal(date, { hour: 'numeric', timeZoneName: 'short' }).split(' ').pop();
 }
 
-export function buildWeek(store, volunteer, now) {
+// `assess`: optional; given a senior's id it returns their assessment
+// (src/risk.js), so the page can show each of the volunteer's seniors with
+// their porch light and whether they asked for a call.
+export function buildWeek(store, volunteer, now, { assess = null } = {}) {
   const p = localParts(now);
   const lastDay = fromLocal(p.year, p.month, p.day + WEEK_DAYS - 1, 12); // noon avoids DST edges
   const withSenior = (c) => ({
@@ -55,7 +58,7 @@ export function buildWeek(store, volunteer, now) {
 
   const assigned = store
     .activeMatchesForVolunteer(volunteer.id)
-    .map((match) => ({ match, senior: store.senior(match.seniorId) }))
+    .map((match) => ({ match, senior: store.senior(match.seniorId), assessment: assess ? assess(match.seniorId) : null }))
     .filter((a) => a.senior)
     .sort((a, b) => a.senior.name.localeCompare(b.senior.name));
   const plannedIds = new Set(thisWeek.map((c) => c.seniorId));

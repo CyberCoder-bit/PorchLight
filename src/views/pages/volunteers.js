@@ -54,6 +54,7 @@ export function volunteerProfilePage({ volunteer, assigned }) {
       </div>
     </div>
     <p class="lead">${volunteer.affiliation || t('core.volunteers.community')} · ${tx('core.volunteer.livesIn', { town: townLabel(volunteer) })}</p>
+    ${volunteer.ageBand ? html`<p class="muted">${t(volunteer.ageBand === 'minor' ? 'auth.approvals.minor' : 'auth.approvals.adult')}${volunteer.ageBand === 'minor' && volunteer.guardianOk ? ` ${t('auth.approvals.guardianYes')}` : ''}${volunteer.screening?.training ? ` · ${t('auth.approvals.training')}` : ''}${volunteer.screening?.check ? ` · ${t('auth.approvals.check')}` : ''}</p>` : ''}
 
     <section class="panel" aria-labelledby="assigned-heading">
       <h2 id="assigned-heading">${tx('core.volunteer.seniors', { name: first, n: assigned.length, max: volunteer.maxSeniors })}</h2>
@@ -106,6 +107,7 @@ export function volunteerFormPage({ volunteer = {}, errors = {}, isNew }) {
       ${availabilityFieldset(volunteer.availability || [], errors.availability)}
       ${methodCheckboxes(volunteer.contactMethods || [], errors.contactMethods)}
       ${languageFieldset({ values: volunteer, errors, legend: t('lang.fields.legendYou') })}
+      ${selectField({ name: 'ageBand', label: t('auth.fields.ageBand'), hint: t('auth.fields.ageBandHint'), options: [{ value: 'adult', label: t('auth.fields.ageAdult') }, { value: 'minor', label: t('auth.fields.ageMinor') }], value: volunteer.ageBand || 'adult' })}
       ${selectField({ name: 'maxSeniors', label: t('core.volunteerForm.maxSeniors'), options: capacity, value: volunteer.maxSeniors || 1, error: errors.maxSeniors })}
       <div class="form-actions">
         <button type="submit" class="button">${t(isNew ? 'core.volunteerForm.addButton' : 'core.seniorForm.save')}</button>

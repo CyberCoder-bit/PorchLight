@@ -2,6 +2,7 @@
 // with MOCK sparks, and sign in as anyone in the demo data.
 //
 //   const app = await startApp();               // { base, store, close, get, post, cookieFor, signIn }
+//   const app = await startApp({ now: () => clock, demo: { coordinatorButton: true } });
 //   const cookie = await app.cookieFor('admin');  // 'pl_session=...'
 //   await app.get('/admin', { as: 'admin' });
 //   await app.post('/contacts', { ... }, { as: 'volunteer:v-ethan' });
@@ -91,12 +92,14 @@ export function fetchAs(getStore, who = 'admin') {
   };
 }
 
-export async function startApp({ now, prefix = 'porchlight-test-' } = {}) {
+// `now`: a clock function. `demo`: the demo helpers that are off unless asked
+// for ({ coordinatorButton, autoResetHours }, see src/app-config.js).
+export async function startApp({ now, demo, prefix = 'porchlight-test-' } = {}) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   const store = new Store(path.join(tmpDir, 'db.json'));
-  store.open();
+  store.open(now ? now() : undefined); // the demo story is counted from the app's own "today"
   const sparks = createSparkService(buildConfig({}), { effective: 'mock', reason: 'test', warning: null });
-  const server = createNodeServer({ handle: createApp({ store, sparks, ...(now ? { now } : {}) }), publicDir: path.join(ROOT_DIR, 'public') });
+  const server = createNodeServer({ handle: createApp({ store, sparks, ...(now ? { now } : {}), ...(demo ? { demo } : {}) }), publicDir: path.join(ROOT_DIR, 'public') });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
 

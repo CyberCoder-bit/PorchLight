@@ -106,6 +106,7 @@ function withTouches(entry, touches) {
  * @param {object} input
  * @param {string} input.seniorId
  * @param {string} input.name           preferred first name
+ * @param {string|null} [input.town]    the senior's own town; the community's town if not given
  * @param {string[]} input.interests    interest ids
  * @param {number|null} input.daysSince days since last completed contact (null = never)
  * @param {string|null} input.lastContactDay  YYYY-MM-DD of the last contact (part of the seed)
@@ -121,8 +122,12 @@ export function generateMockSparks(input, variant = 0, community = COMMUNITY) {
   const seedText = [input.seniorId, interests.join(','), input.lastContactDay || 'never', season, monthKey, variant].join('|');
   const rand = mulberry32(fnv1a(seedText));
   const profile = community || COMMUNITY;
-  const vars = { name: input.name, gap: input.daysSince != null ? gapPhrase(input.daysSince) : '', town: profile.town };
-  const touches = touchesFor(profile);
+  // {town} is where the senior lives. The community's own local touches (the
+  // Monon Trail, the Palladium) are only for seniors in that town; everyone
+  // else gets the statewide Indiana ones.
+  const town = input.town || profile.town;
+  const vars = { name: input.name, gap: input.daysSince != null ? gapPhrase(input.daysSince) : '', town };
+  const touches = town === profile.town ? touchesFor(profile) : INDIANA_TOUCHES;
 
   const sparks = [];
 

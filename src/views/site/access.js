@@ -17,4 +17,5 @@ export const SITE_RULES = Object.freeze([
   { method: 'GET', path: '/languages', roles: EVERYONE, note: 'public website' },
   { method: 'GET', path: '/safety', roles: EVERYONE, note: 'public website' },
   { method: 'GET', path: '/about', roles: EVERYONE, note: 'public website' },
+  { method: 'GET', path: '/roadmap', roles: EVERYONE, note: 'public website' },
 ]);

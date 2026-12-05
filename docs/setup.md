@@ -43,6 +43,19 @@ As the coordinator, **Reset demo data** (`/admin/demo/reset`) restores the demo 
 moved to today, and deletes new sign-ups and sessions. Please don't use real details when you sign
 up.
 
+## Showing the demo
+
+Every date in the demo story is counted from the last reset, so reset before you show it
+(`npm run reset`, or **Reset the demo data** on the coordinator's home, which also says when it was
+last done). For a table or a classroom:
+
+```bash
+DEMO_COORDINATOR_BUTTON=1 SPARK_MODE=mock npm start
+```
+
+This runs with no internet and adds "Casey, the coordinator" to the one-click demo people, so
+every stop of the tour is one click. Don't set `DEMO_COORDINATOR_BUTTON` on a public site.
+
 ## Commands
 
 | Command | What it does |
@@ -99,6 +112,8 @@ Or run `GEMINI_API_KEY=... npm start`. The header badge changes to **AI: Live (G
 | `RISK_THRESHOLD_DAYS` | `7` | Starting value for the dashboard alert setting |
 | `TRANSLATE_DAILY_PER_ACCOUNT` | `30` | LIVE translations per account per day |
 | `TRANSLATE_DAILY_TOTAL` | `300` | LIVE translations for the whole site per day |
+| `DEMO_COORDINATOR_BUTTON` | off | `1` adds a one-click coordinator sign-in. For a laptop you present from; never on a public site |
+| `DEMO_AUTO_RESET_HOURS` | `0` (off) | Start the demo data over after this many hours, so the story's dates never go stale |
 | `DATA_FILE` | `data/db.json` | Local data file (Node only) |
 | `PORT` | `3000` | Web server port |
 
@@ -114,7 +129,7 @@ TZ=UTC npm test                   # same results on a UTC server (like Cloudflar
 TZ=America/Chicago npm test       # same results on a Central-time computer
 ```
 
-All 327 tests pass. The LIVE-mode tests run against a local fake Gemini API server, so they need
+All 395 tests pass. The LIVE-mode tests run against a local fake Gemini API server, so they need
 no key or internet. The tests cover matching, the risk flag, sparks, accounts and
 access for every role, every language file, translation, both Indiana time zones and
 daylight-saving days, towns, accessibility colors, the public site, a full end-to-end run, and a
@@ -154,6 +169,7 @@ src/
   i18n/              Interface languages, one file per language
   features/          Needs attention, My week, family summary, calendar files
   indiana/           Get help in Indiana
+  care/              Ask for a call, tell the coordinator, confirm a visit
   towns/             Indiana towns and counties
   community.js       Community profiles: town, county, time zone, local help
   tz.js              Clock for the deployment's time zone

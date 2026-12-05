@@ -31,13 +31,19 @@ const SPOKEN = [
   { code: 'tl', name: 'Tagalog', english: 'Tagalog', dir: 'ltr' },
 ];
 
+// A spoken-language code whose interface catalog has another code: profiles
+// say "zh" (Chinese), and the catalog that ships is "zh-Hans". Without this,
+// Chinese was listed twice and its phrases were reported as "not ready".
+const CATALOG_CODE = Object.freeze({ zh: 'zh-Hans' });
+export const catalogCode = (code) => CATALOG_CODE[code] || code;
+
 export const TRANSLATE_LANGUAGES = Object.freeze([
   ...UI_LANGUAGES.map((l) => ({ code: l.code, name: l.name, english: l.english, dir: l.dir || 'ltr' })),
-  ...SPOKEN.filter((s) => !UI_LANGUAGES.some((l) => l.code === s.code)),
+  ...SPOKEN.filter((s) => !UI_LANGUAGES.some((l) => l.code === catalogCode(s.code))),
 ]);
 
-export const isTranslateLanguage = (code) => TRANSLATE_LANGUAGES.some((l) => l.code === code);
-export const languageInfo = (code) => TRANSLATE_LANGUAGES.find((l) => l.code === code) || null;
+export const isTranslateLanguage = (code) => TRANSLATE_LANGUAGES.some((l) => l.code === code || l.code === catalogCode(code));
+export const languageInfo = (code) => TRANSLATE_LANGUAGES.find((l) => l.code === code) || TRANSLATE_LANGUAGES.find((l) => l.code === catalogCode(code)) || null;
 // "Español (Spanish)", or just "English" when the two names are the same.
 export function languageLabel(code) {
   const l = languageInfo(code);
@@ -57,7 +63,7 @@ export const PHRASE_KEYS = Object.freeze([
 // The real text of a phrase key in `lang`, or null if that catalog has not
 // been written yet (t() would fall back to English, which is not a translation).
 export function phraseIn(lang, key) {
-  const text = lang === 'en' ? EN[key] : CATALOGS[lang]?.[key];
+  const text = lang === 'en' ? EN[key] : CATALOGS[catalogCode(lang)]?.[key];
   return typeof text === 'string' && text.trim() ? text : null;
 }
 

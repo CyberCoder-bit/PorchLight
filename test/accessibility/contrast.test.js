@@ -39,6 +39,7 @@ const THEMES = {
 };
 
 function resolve(theme, name, seen = new Set()) {
+  if (name.startsWith('#')) return name; // a color written straight in a rule, not a token
   const value = theme[name];
   assert.ok(value, `token ${name} is defined`);
   const ref = value.match(/^var\((--[\w-]+)\)$/);
@@ -84,6 +85,10 @@ const TEXT_PAIRS = [
   ['--header-text', '--header-press'], ['--brand', '--header-bg'], ['--header-bg', '--header-text'],
   // chart labels
   ['--chart-text', '--surface'], ['--chart-label', '--surface'],
+  // the night sky: the public hero, the street of porch lights, the big-words screen
+  ...['--night-text', '--night-muted', '--lamp'].flatMap((fg) => [[fg, '--night'], [fg, '--night-2']]),
+  // dark words on the lamp-yellow buttons and door numbers
+  ['#111111', '--brand'],
 ];
 const LINE_PAIRS = [
   ['--field-border', '--field-bg'], ['--field-border', '--surface'], ['--field-border', '--bg'],
@@ -124,10 +129,71 @@ test('dark and high contrast are screen-only, so print stays black on white', ()
   assert.match(print, /:root \{ color-scheme: light; \}/);
 });
 
-test('no translucency or blur anywhere in the stylesheet', () => {
-  assert.doesNotMatch(css, /backdrop-filter|filter:\s*blur/);
-  // Alpha is allowed only inside shadows.
-  for (const line of css.split('\n')) {
-    if (/rgb\([^)]*\/\s*0?\.\d+\)|rgba\(|hsla\(/.test(line)) assert.match(line, /--shadow:/, line.trim());
+// The design allows ONE see-through layer: the nav bar while it rides along
+// with the page. Everything else is solid.
+const NAV_MATERIAL = 'html.nav-stuck .site-header > .site-nav';
+
+// Every `selector { declarations }` rule, with @media wrappers looked through.
+function rules() {
+  const out = [];
+  for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    out.push({ selector: m[1].trim().replace(/\s+/g, ' '), body: m[2] });
+  }
+  return out;
+}
+
+test('blur is used on the riding nav bar only', () => {
+  const blurred = rules().filter((r) => /backdrop-filter|filter:\s*blur|blur\(/.test(r.body));
+  assert.ok(blurred.length >= 1, 'the nav bar has its blur');
+  for (const r of blurred) assert.equal(r.selector, NAV_MATERIAL, `${r.selector} must not blur`);
+  // The see-through color is used by that one rule too.
+  const users = rules().filter((r) => /var\(--material-/.test(r.body));
+  assert.deepEqual(users.map((r) => r.selector), [NAV_MATERIAL]);
+});
+
+test('see-through colors live only in the shadow and material tokens', () => {
+  const alpha = /rgb\([^)]*\/[^)]*\)|rgba\(|hsla\(|hsl\([^)]*\/[^)]*\)|#[0-9a-f]{8}\b|#[0-9a-f]{4}\b|color-mix\(/i;
+  const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const line of noComments.split('\n')) {
+    if (alpha.test(line)) assert.match(line, /^\s*--(shadow[\w-]*|material-[\w-]+):/, line.trim());
   }
 });
+
+test('the nav bar turns solid for less transparency, more contrast, and forced colors', () => {
+  const inside = (query) => {
+    const start = css.indexOf(`@media ${query} {`);
+    assert.ok(start >= 0, `styles.css has @media ${query}`);
+    const next = css.indexOf('\n}', start);
+    return css.slice(start, next);
+  };
+  const off = /html\.nav-stuck \.site-header > \.site-nav \{[^}]*-webkit-backdrop-filter: none; backdrop-filter: none;/;
+  const solid = /html\.nav-stuck \.site-header > \.site-nav \{[^}]*background: var\(--nav-bg\);/;
+  for (const query of ['(prefers-reduced-transparency: reduce)', '(prefers-contrast: more)', '(forced-colors: active)']) {
+    assert.match(inside(query), off, `${query} turns the blur off`);
+  }
+  // Forced colors paints its own backgrounds; the other two name the solid color.
+  assert.match(inside('(prefers-reduced-transparency: reduce)'), solid);
+  assert.match(inside('(prefers-contrast: more)'), solid);
+});
+
+// "rgb(r g b / a)" laid over a solid backdrop, as a 6-digit hex. A solid hex passes through.
+function over(material, backdrop) {
+  if (/^#[0-9a-f]{6}$/i.test(material)) return material;
+  const m = material.match(/^rgb\((\d+) (\d+) (\d+) \/ (0?\.\d+|1|0)\)$/);
+  assert.ok(m, `${material} is written as rgb(r g b / a)`);
+  const a = Number(m[4]);
+  const back = [0, 2, 4].map((i) => parseInt(backdrop.slice(1 + i, 3 + i), 16));
+  return '#' + [1, 2, 3].map((i, k) => Math.round(Number(m[i]) * a + back[k] * (1 - a)).toString(16).padStart(2, '0')).join('');
+}
+
+for (const [name, theme] of Object.entries(THEMES)) {
+  test(`${name}: nav text reaches 7:1 on the see-through bar, whatever scrolls behind it`, () => {
+    const material = resolve(theme, '--material-nav');
+    const text = resolve(theme, '--header-text');
+    // The lightest and the darkest thing a page could ever put behind the bar.
+    for (const backdrop of ['#ffffff', '#000000']) {
+      const r = ratio(text, over(material, backdrop));
+      assert.ok(r >= 7, `--header-text on --material-nav over ${backdrop}: ${r.toFixed(2)} < 7`);
+    }
+  });
+}

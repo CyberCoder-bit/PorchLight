@@ -95,7 +95,11 @@ test('the LIVE system prompt names the community, and Carmel keeps its wording',
   assert.match(SYSTEM_PROMPT, /exactly 3 conversation starters/);
   const ev = systemPromptFor(COMMUNITIES.evansville);
   assert.match(ev, /a program in Evansville, Indiana that pairs/);
-  assert.match(ev, /something local to Evansville/);
+  // Local places belong to the senior's own town, which comes with each
+  // request, so the prompt never tells the AI to use the program's town.
+  assert.match(ev, /something local to the senior's own town \(given in the user message\)/);
+  assert.doesNotMatch(ev, /something local to Evansville/);
+  assert.match(ev, /Only mention a local place or event if you are sure it is real/);
   assert.doesNotMatch(ev, /Carmel/);
   // The privacy rules are the same for every town.
   assert.equal(ev.replaceAll('Evansville', 'Carmel'), SYSTEM_PROMPT);

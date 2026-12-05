@@ -19,7 +19,13 @@ export const SCHEMA_VERSION = 3;
 //   messages[]     { id, matchId, fromUserId, text, lang, createdAt }
 //   translations{} cache: key -> { text, createdAt }
 //   usage{}        daily translate counts: { day, total, byUser: { userId: n } }
-const V2_DEFAULTS = { users: () => [], sessions: () => [], familyLinks: () => [], messages: () => [], translations: () => ({}), usage: () => ({}) };
+//   requests[]     a senior asked for a call: { id, seniorId, createdAt, status: 'open'|'answered'|'withdrawn', closedAt }
+//   concerns[]     a volunteer told the coordinator something worried them:
+//                  { id, seniorId, volunteerId, note, createdAt, status: 'open'|'resolved', resolvedAt }
+const V2_DEFAULTS = {
+  users: () => [], sessions: () => [], familyLinks: () => [], messages: () => [], translations: () => ({}), usage: () => ({}),
+  requests: () => [], concerns: () => [],
+};
 
 export class BaseStore {
   // backend.read() -> saved data or null; backend.write(data) persists it.
@@ -86,6 +92,12 @@ export class BaseStore {
     return wanted ? this.data.users.find((u) => u.email === wanted) || null : null;
   }
   messagesForMatch(matchId) { return this.data.messages.filter((m) => m.matchId === matchId); }
+
+  // [care] "Ask for a call" and "Tell the coordinator" (src/care/).
+  get requests() { return this.data.requests; }
+  get concerns() { return this.data.concerns; }
+  openRequestForSenior(seniorId) { return this.data.requests.find((r) => r.seniorId === seniorId && r.status === 'open') || null; }
+  openConcernsForSenior(seniorId) { return this.data.concerns.filter((c) => c.seniorId === seniorId && c.status === 'open'); }
   familyLinksForSenior(seniorId) { return this.data.familyLinks.filter((l) => l.seniorId === seniorId); }
   familyLinksForUser(userId) { return this.data.familyLinks.filter((l) => l.userId === userId); }
 

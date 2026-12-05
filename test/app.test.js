@@ -89,6 +89,15 @@ test('static files are served, and path traversal is blocked', async () => {
   assert.equal((await get('/%2e%2e/package.json')).status, 404);
 });
 
+// The status a senior's dashboard card is drawn with. Each card carries the
+// senior's id, and its porch light matches the status.
+function cardStatus(html, seniorId) {
+  const m = new RegExp(`<li class="card dash-card dash-(\\w+)" id="senior-${seniorId}">\\s*<div class="dash-head">\\s*<div class="dash-who"><svg class="porch-mark pm-(\\w+)"`).exec(html);
+  assert.ok(m, `the dashboard has a card for ${seniorId}`);
+  assert.equal(m[2], { ok: 'on', due_soon: 'low', at_risk: 'off', needs_match: 'none' }[m[1]], `${seniorId}: the porch light matches the status`);
+  return m[1];
+}
+
 test('dashboard shows the seeded isolation-risk story', async () => {
   const html = await (await get('/dashboard')).text();
   const order = [...html.matchAll(/class="card dash-card dash-(\w+)"/g)].map((m) => m[1]);
@@ -113,7 +122,7 @@ test('full loop: match Eugene, schedule, complete, sparks, dashboard updates', a
 
   // Newly matched, no call yet -> "Check in soon"
   const pending = await (await get('/dashboard')).text();
-  assert.match(pending.slice(pending.indexOf('/seniors/s-eugene"') - 200, pending.indexOf('/seniors/s-eugene"')), /dash-due_soon/);
+  assert.equal(cardStatus(pending, 's-eugene'), 'due_soon');
   assert.match(pending, /Newly matched! Schedule the first call soon\./);
 
   // Can't double-match
@@ -145,8 +154,7 @@ test('full loop: match Eugene, schedule, complete, sparks, dashboard updates', a
 
   // Eugene is now "Connected" on the dashboard
   const dash = await (await get('/dashboard')).text();
-  const eugeneCard = dash.slice(dash.indexOf('/seniors/s-eugene"') - 200, dash.indexOf('/seniors/s-eugene"'));
-  assert.match(eugeneCard, /dash-ok/);
+  assert.equal(cardStatus(dash, 's-eugene'), 'ok');
 
   // Conversation sparks: generate, then ask for different ones
   res = await post('/seniors/s-eugene/sparks', { variant: '0' });
@@ -198,8 +206,7 @@ test('changing the alert threshold updates the flags', async () => {
   assert.equal(res.status, 303);
   assert.equal(store.settings.riskThresholdDays, 4);
   const html = await (await get('/dashboard')).text();
-  const rosa = html.slice(html.indexOf('/seniors/s-rosa"') - 200, html.indexOf('/seniors/s-rosa"'));
-  assert.match(rosa, /dash-at_risk/);
+  assert.equal(cardStatus(html, 's-rosa'), 'at_risk');
 });
 
 test('editing a volunteer saves changes', async () => {
@@ -234,7 +241,11 @@ test('a missed call can record a reason and return to the page it came from', as
   store.save();
   res = await post(`/contacts/${call.id}/missed`, { reason: 'no_answer', reasonNote: 'Tried twice', back: `/volunteers/${match.volunteerId}` });
   assert.equal(res.status, 303);
-  assert.equal(res.headers.get('location'), `/volunteers/${match.volunteerId}?msg=missed`);
+  // "No answer" comes back as a warning that says what to do today, not as a plain "missed".
+  assert.equal(res.headers.get('location'), `/volunteers/${match.volunteerId}?warn=no_answer`);
+  const told = await (await get(res.headers.get('location'))).text();
+  assert.match(told, /banner banner-warning flash flash-warning/);
+  assert.match(told, /Try calling once more in a little while\. If there is still no answer, tell the coordinator today/);
   const saved = store.contacts.find((c) => c.id === call.id);
   assert.equal(saved.status, 'missed');
   assert.equal(saved.missedReason, 'no_answer');

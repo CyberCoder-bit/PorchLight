@@ -54,7 +54,11 @@ const post = (p, data) =>
     body: new URLSearchParams(data).toString(),
   });
 const htmlClass = (body) => body.match(/<html lang="en" dir="ltr" class="([^"]*)">/)[1];
-const menuOf = (body) => body.slice(body.indexOf('<details class="a11y-menu">'), body.indexOf('</details>') + 10);
+// The Accessibility menu only: the header's Menu button (another <details>) comes before it.
+const menuOf = (body) => {
+  const start = body.indexOf('<details class="a11y-menu">');
+  return start < 0 ? '' : body.slice(start, body.indexOf('</details>', start) + 10);
+};
 const SITE = 'http://porchlight.test/some/page';
 const staysOnSite = (location) => new URL(location, SITE).host === 'porchlight.test';
 

@@ -20,6 +20,7 @@
 
 import { SITE_RULES } from '../views/site/access.js'; // [v2] public website rows
 import { TRANSLATE_RULES } from '../translate/access.js'; // [v2] messages and translate rows
+import { CARE_RULES } from '../care/access.js'; // [care] ask for a call, tell the coordinator
 
 const MEMBERS = ['senior', 'volunteer', 'family'];
 const SIGNED_IN = [...MEMBERS, 'pending'];
@@ -96,6 +97,7 @@ export const ACCESS_RULES = Object.freeze([
   // ----- [v2] rows owned by other modules -----
   ...SITE_RULES,
   ...TRANSLATE_RULES,
+  ...CARE_RULES,
 ]);
 
 // '/seniors/:id' -> { regex, keys }. Same matching as the router (src/http.js),

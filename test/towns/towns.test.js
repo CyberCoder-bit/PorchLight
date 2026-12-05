@@ -281,10 +281,11 @@ test('seed: everyone has a town, Rosa is in Westfield, and the demo story is unc
   const dash = await page('/dashboard');
   const order = [...dash.matchAll(/class="card dash-card dash-(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(order, ['at_risk', 'needs_match', 'due_soon', ...Array(9).fill('ok')]); // [v2 accounts] + 8 Connected
-  const card = (id) => dash.slice(dash.indexOf(`/seniors/${id}"`) - 200, dash.indexOf(`/seniors/${id}"`) + 600);
-  assert.match(card('s-harold'), /Isolation risk[\s\S]*Contact dropping/);
-  assert.match(card('s-rosa'), /dash-due_soon/);
-  assert.match(card('s-eugene'), /dash-needs_match/);
+  // Each card starts at its own id and opens with its status class.
+  const card = (id) => dash.slice(dash.lastIndexOf('<li class="card dash-card', dash.indexOf(`id="senior-${id}"`)), dash.indexOf(`id="senior-${id}"`) + 1400);
+  assert.match(card('s-harold'), /^<li class="card dash-card dash-at_risk" id="senior-s-harold">[\s\S]*Isolation risk[\s\S]*Contact dropping/);
+  assert.match(card('s-rosa'), /^<li class="card dash-card dash-due_soon" id="senior-s-rosa">/);
+  assert.match(card('s-eugene'), /^<li class="card dash-card dash-needs_match" id="senior-s-eugene">/);
 
   const gene = db.seniors.find((s) => s.id === 's-eugene');
   // [v2 accounts] Only approved volunteers are ranked; the new ones are all at capacity.
