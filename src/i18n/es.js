@@ -918,6 +918,7 @@ export default {
   'core.calendar.notFound': 'No pudimos encontrar esa llamada.',
   'core.calendar.cancelled': 'Esa llamada se canceló cuando terminó el emparejamiento, así que no hay nada que agregar a un calendario.',
   'core.calendar.marked': 'Esa llamada ya se marcó, así que no hay nada que agregar a un calendario.',
+  'core.calendar.fileHint': '(archivo .ics, se descarga)',
 
   'core.towns.label': 'Ciudad',
   'core.towns.hint.eastern': 'Ciudades con la hora del Este de Indiana. Las ciudades con la hora del Centro tienen su propio PorchLight, porque todas las horas de llamada usan un solo reloj.',
