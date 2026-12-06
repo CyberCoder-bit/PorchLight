@@ -174,10 +174,10 @@ test('every site.* string is plain text (no HTML in the catalog)', () => {
 test('the logo files exist, each with a title, and the header and footer use the mark', async () => {
   const body = await page('/');
   const header = headerOf(body);
-  assert.match(header, /<a class="brand" href="\/" aria-label="PorchLight home">\s*<svg class="brand-mark"[^>]*aria-hidden="true"/);
+  assert.match(header, /<a class="brand" href="\/">\s*<svg class="brand-mark"[^>]*aria-hidden="true"/);
   assert.match(header, /<span class="brand-name">Porch<span class="brand-name-light">Light<\/span><\/span>/);
   const footer = body.slice(body.indexOf('<footer'));
-  assert.match(footer, /<a class="brand brand-footer" href="\/" aria-label="PorchLight home"><svg class="brand-mark"[^>]*aria-hidden="true"/);
+  assert.match(footer, /<a class="brand brand-footer" href="\/"><svg class="brand-mark"[^>]*aria-hidden="true"/);
   assert.doesNotMatch(body, /<svg(?![^>]*aria-hidden="true")/, 'every inline SVG is decoration');
   assert.match(body, /<link rel="apple-touch-icon" href="\/apple-touch-icon.png">/);
   const files = ['/favicon.svg', '/brand/porchlight-mark.svg', '/brand/porchlight-mark-dark.svg', '/brand/porchlight-mark-mono.svg',
