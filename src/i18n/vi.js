@@ -439,6 +439,7 @@ export default {
   'core.calendar.notFound': 'Chúng tôi không tìm thấy cuộc gọi đó.',
   'core.calendar.cancelled': 'Cuộc gọi đó đã bị hủy khi việc ghép đôi kết thúc, nên không có gì để thêm vào lịch.',
   'core.calendar.marked': 'Cuộc gọi đó đã được đánh dấu rồi, nên không có gì để thêm vào lịch.',
+  'core.calendar.fileHint': '(tệp .ics, sẽ tải xuống)',
 
   'core.towns.label': 'Thị trấn',
   'core.towns.hint.eastern': 'Các thị trấn theo giờ miền Đông (Eastern) của Indiana. Các thị trấn theo giờ miền Trung (Central) có PorchLight riêng, vì mọi giờ gọi đều dùng chung một đồng hồ.',
