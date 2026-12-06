@@ -859,6 +859,7 @@ export default {
   'core.calendar.notFound': 'Nou pa t ka jwenn apèl sa a.',
   'core.calendar.cancelled': 'Yo te anile apèl sa a lè koneksyon an te fini, kidonk pa gen anyen pou mete nan yon kalandriye.',
   'core.calendar.marked': 'Yo te deja make apèl sa a, kidonk pa gen anyen pou mete nan yon kalandriye.',
+  'core.calendar.fileHint': '(fichye .ics, l ap telechaje)',
   'core.towns.label': 'Vil',
   'core.towns.hint.eastern': 'Vil ki sou lè Lès nan Indiana. Vil ki sou lè Santral gen pwòp PorchLight pa yo, paske tout lè apèl yo sèvi ak yon sèl revèy.',
   'core.towns.hint.central': 'Vil ki sou lè Santral nan Indiana. Vil ki sou lè Lès gen pwòp PorchLight pa yo, paske tout lè apèl yo sèvi ak yon sèl revèy.',

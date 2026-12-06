@@ -323,7 +323,8 @@ export default {
   'core.calendar.notFound': 'We could not find that call.',
   'core.calendar.cancelled': 'That call was cancelled when the match ended, so there is nothing to add to a calendar.',
   'core.calendar.marked': 'That call was already marked, so there is nothing to add to a calendar.',
-
+  'core.calendar.fileHint': '(.ics file, downloads)',
+  
   // ----- towns (src/towns/views.js, src/towns/index.js) -----
   'core.towns.label': 'Town',
   'core.towns.hint.eastern': 'Towns on Indiana Eastern time. Towns on Central time have their own PorchLight, because every call time uses one clock.',

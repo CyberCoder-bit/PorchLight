@@ -325,7 +325,7 @@ export function layout({ title, active, body, req, ctx, flash, wide = false, noi
   <header class="site-header">
     <div class="header-top">
       <div class="header-inner">
-        <a class="brand" href="/" aria-label="${t('site.brand.home')}">
+        <a class="brand" href="/">
           ${MARK}
           ${brandName()}
         </a>
@@ -347,7 +347,7 @@ export function layout({ title, active, body, req, ctx, flash, wide = false, noi
   </main>
   <footer class="site-footer">
     <div class="footer-inner">
-      <p class="footer-brand"><a class="brand brand-footer" href="/" aria-label="${t('site.brand.home')}">${MARK}${brandName()}</a></p>
+      <p class="footer-brand"><a class="brand brand-footer" href="/">${MARK}${brandName()}</a></p>
       <p class="footer-tagline">${t('site.footer.tagline')}</p>
       <div class="footer-row">
         <ul class="footer-links">
