@@ -118,7 +118,7 @@ function contactItem(c) {
           <button type="submit" class="button button-secondary button-small">${tx('core.contacts.item.missed')}<span class="visually-hidden"> ${tx('core.contacts.item.forOn', { name: c.senior.name, date: formatDate(c.scheduledFor) })}</span></button>
         </form>`
           : ''}
-        <a class="button button-secondary button-small" href="/contacts/${c.id}/calendar.ics" download>${tx('core.senior.calls.addToCalendar')}<span class="visually-hidden">: ${tx('core.contacts.item.nameOn', { name: c.senior.name, date: formatDate(c.scheduledFor) })}</span></a>
+          <a class="button button-secondary button-small" href="/contacts/${c.id}/calendar.ics" download>${tx('core.senior.calls.addToCalendar')}<span class="visually-hidden">: ${tx('core.contacts.item.nameOn', { name: c.senior.name, date: formatDate(c.scheduledFor) })}</span> ${tx('core.calendar.fileHint')}</a>
       </div>
     </li>`;
 }
