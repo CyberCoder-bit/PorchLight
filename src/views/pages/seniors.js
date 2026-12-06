@@ -235,7 +235,7 @@ export function seniorProfilePage({
             : html`<p><a class="button" href="/admin/match?seniorId=${senior.id}">${tx('core.dashboard.card.findCompanion', { name })}</a></p>`}
           <h3>${tx('core.senior.calls.upcoming')}</h3>
           ${upcoming.length
-            ? html`<ul class="plain-list">${upcoming.map((c) => html`<li>${methodLabel(c.type)}: ${formatDateTime(c.scheduledFor)} <a href="/contacts/${c.id}/calendar.ics" download>${tx('core.senior.calls.addToCalendar')}<span class="visually-hidden">: ${tx('core.senior.calls.calendarFor', { method: methodLabel(c.type), when: formatDateTime(c.scheduledFor) })}</span></a></li>`)}</ul>`
+                        ? html`<ul class="plain-list">${upcoming.map((c) => html`<li>${methodLabel(c.type)}: ${formatDateTime(c.scheduledFor)} <a href="/contacts/${c.id}/calendar.ics" download>${tx('core.senior.calls.addToCalendar')}<span class="visually-hidden">: ${tx('core.senior.calls.calendarFor', { method: methodLabel(c.type), when: formatDateTime(c.scheduledFor) })}</span> ${tx('core.calendar.fileHint')}</a></li>`)}</ul>`
             : emptyState(match
               ? seniorView
                 ? html`<p><strong>${tx('core.senior.calls.nothingYet')}</strong> ${tx('core.senior.calls.companionWillSchedule')}</p>`
