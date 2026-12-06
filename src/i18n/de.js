@@ -893,6 +893,7 @@ export default {
   'core.calendar.notFound': 'Wir konnten diesen Anruf nicht finden.',
   'core.calendar.cancelled': 'Dieser Anruf wurde abgesagt, als die Zuordnung endete. Es gibt also nichts für den Kalender.',
   'core.calendar.marked': 'Dieser Anruf wurde schon eingetragen. Es gibt also nichts für den Kalender.',
+  'core.calendar.fileHint': '(.ics-Datei, wird heruntergeladen)',
 
   'core.towns.label': 'Ort',
   'core.towns.hint.eastern': 'Orte mit Eastern Time in Indiana. Orte mit Central Time haben ein eigenes PorchLight, weil alle Anrufzeiten dieselbe Uhr nutzen.',
