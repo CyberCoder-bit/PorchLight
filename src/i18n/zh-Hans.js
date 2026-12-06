@@ -932,6 +932,7 @@ export default {
   'core.calendar.notFound': '我们找不到这次通话。',
   'core.calendar.cancelled': '配对结束时，这次通话已经取消了，所以没有内容可以加到日历。',
   'core.calendar.marked': '这次通话已经标记过了，所以没有内容可以加到日历。',
+  'core.calendar.fileHint': '（.ics 文件，会下载）',
 
   // ----- core: towns -----
   'core.towns.label': '城镇',
