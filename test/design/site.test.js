@@ -62,7 +62,7 @@ test('every public page loads with one h1, the site header, and the new footer',
       assert.match(body, /<a class="button nav-cta" href="\/sign-up">Get started<\/a>/, p);
       const footer = body.slice(body.indexOf('<footer'));
       for (const href of ['/safety', '/about', '/about-ai', '/roadmap', '/tour']) assert.match(footer, new RegExp(`<a href="${href}">`), `${p} footer links ${href}`);
-      assert.match(footer, /A student prototype for Nextech CSforGood 2026\. Everyone in the demo is fictional\./);
+      assert.match(footer, /A student prototype\. Everyone in the demo is fictional\./);
       assert.doesNotMatch(footer, /Reset demo data|Signed out, you can see every screen/);
       // No key left untranslated ("site.home.title" on screen means a missing key).
       assert.doesNotMatch(body.replace(/<[^>]+>/g, ' '), /\bsite\.[a-z]+\.[A-Za-z.]+/, p);

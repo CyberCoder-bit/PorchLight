@@ -4,10 +4,10 @@
 volunteer's calls and visits are really happening, pairs people across languages, and gives the
 volunteer something to talk about.**
 
-A student prototype for the Nextech CSforGood 2026 competition, by Jason Xu and William Geng of
+A student prototype by Jason Xu and William Geng of
 Carmel High School.
 
-- **Try it online:** https://porchlight.world168158.workers.dev
+- **Try it online:** https://porchlight.norepted.workers.dev
 - **Video:** link coming soon
 
 ![The Family Dashboard: a street of porch lights. Ten are on, Hal's is dark, and Gene is waiting for a companion](docs/screenshots/dashboard.png)

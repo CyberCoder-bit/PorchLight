@@ -17,7 +17,7 @@ export default {
   'site.footer.about': 'Über PorchLight',
   'site.footer.aboutAi': 'So funktioniert die KI',
   'site.footer.tour': 'Rundgang in 2 Minuten',
-  'site.footer.note': 'Ein Prototyp aus einem Schulprojekt für Nextech CSforGood 2026. Alle Personen in der Demo sind erfunden.',
+  'site.footer.note': 'Ein Prototyp aus einem Schulprojekt. Alle Personen in der Demo sind erfunden.',
   'site.cta.heading': 'Möchten Sie loslegen?',
   'site.cta.body': 'Die Registrierung dauert nur ein paar Minuten. Wählen Sie, was zu Ihnen passt.',
   'site.cta.senior': 'Als Senior registrieren',
@@ -163,7 +163,7 @@ export default {
   'site.safety.prototypeBody': 'PorchLight ist ein Schulprojekt. Es wurde noch nicht auf Sicherheit geprüft. Bitte geben Sie keine Daten echter Personen ein.',
 
   'site.about.title': 'Über PorchLight',
-  'site.about.lead': 'PorchLight ist ein Prototyp aus einem Schulprojekt für den Wettbewerb Nextech CSforGood 2026. Es ist ein Werkzeug für Ehrenamtsprogramme und betreibt selbst kein Programm.',
+  'site.about.lead': 'PorchLight ist ein Prototyp aus einem Schulprojekt. Es ist ein Werkzeug für Ehrenamtsprogramme und betreibt selbst kein Programm.',
   'site.about.teamHeading': 'Wer wir sind',
   'site.about.team': 'Jason Xu und William Geng, gemeinsame Entwickler',
   'site.about.school': 'Carmel High School, Carmel, Indiana',

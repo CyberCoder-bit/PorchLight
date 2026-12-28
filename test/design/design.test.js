@@ -204,7 +204,7 @@ test('feedback banners pair an icon and a word with the color', async () => {
 test('the scrolling data table is a labeled, focusable region, and the footer note is there', async () => {
   const body = await page('/contacts');
   assert.match(body, /<div class="table-wrap" role="region" aria-labelledby="recent-heading" tabindex="0">/);
-  assert.match(body, /A student prototype for Nextech CSforGood 2026\. Everyone in the demo is fictional\./);
+  assert.match(body, /A student prototype\. Everyone in the demo is fictional\./);
 });
 
 test('the stylesheet keeps the design rules: press feedback, reduced motion, contrast, print', async () => {

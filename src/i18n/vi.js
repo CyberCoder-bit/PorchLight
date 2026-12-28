@@ -1052,7 +1052,7 @@ export default {
   'site.footer.about': 'Về PorchLight',
   'site.footer.aboutAi': 'Cách AI hoạt động',
   'site.footer.tour': 'Tham quan nhanh 2 phút',
-  'site.footer.note': 'Sản phẩm mẫu do học sinh làm cho cuộc thi Nextech CSforGood 2026. Mọi người trong bản trình diễn đều không có thật.',
+  'site.footer.note': 'Sản phẩm mẫu do học sinh làm. Mọi người trong bản trình diễn đều không có thật.',
   'site.cta.heading': 'Quý vị đã sẵn sàng bắt đầu chưa?',
   'site.cta.body': 'Đăng ký chỉ mất vài phút. Xin chọn mục phù hợp với quý vị.',
   'site.cta.senior': 'Đăng ký với tư cách người cao tuổi',
@@ -1199,7 +1199,7 @@ export default {
   'site.safety.prototypeBody': 'PorchLight là dự án của học sinh. Dự án chưa được kiểm tra về bảo mật. Xin đừng nhập thông tin của người thật.',
 
   'site.about.title': 'Về PorchLight',
-  'site.about.lead': 'PorchLight là sản phẩm mẫu do học sinh làm cho cuộc thi Nextech CSforGood 2026. Đây là công cụ để các chương trình tình nguyện sử dụng. PorchLight không tự điều hành một chương trình nào.',
+  'site.about.lead': 'PorchLight là sản phẩm mẫu do học sinh làm. Đây là công cụ để các chương trình tình nguyện sử dụng. PorchLight không tự điều hành một chương trình nào.',
   'site.about.teamHeading': 'Chúng tôi là ai',
   'site.about.team': 'Jason Xu và William Geng, cùng phát triển dự án',
   'site.about.school': 'Carmel High School, Carmel, Indiana',

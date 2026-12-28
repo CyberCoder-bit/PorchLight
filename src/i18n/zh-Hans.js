@@ -18,7 +18,7 @@ export default {
   'site.footer.about': '关于 PorchLight',
   'site.footer.aboutAi': 'AI 的工作方式',
   'site.footer.tour': '2 分钟导览',
-  'site.footer.note': '这是为 Nextech CSforGood 2026 制作的学生原型。演示中的人物都是虚构的。',
+  'site.footer.note': '这是学生制作的原型。演示中的人物都是虚构的。',
   'site.cta.heading': '准备好开始了吗？',
   'site.cta.body': '注册只需要几分钟。请选择适合您的一项。',
   'site.cta.senior': '以长者身份注册',
@@ -173,7 +173,7 @@ export default {
 
   // ----- site: about -----
   'site.about.title': '关于 PorchLight',
-  'site.about.lead': 'PorchLight 是为 Nextech CSforGood 2026 比赛制作的学生原型。它是给志愿者项目使用的工具，本身并不运营任何项目。',
+  'site.about.lead': 'PorchLight 是学生制作的原型。它是给志愿者项目使用的工具，本身并不运营任何项目。',
   'site.about.teamHeading': '我们是谁',
   'site.about.team': 'Jason Xu 和 William Geng，共同开发者',
   'site.about.school': 'Carmel High School, Carmel, Indiana',

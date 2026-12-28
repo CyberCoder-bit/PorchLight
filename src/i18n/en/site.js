@@ -18,7 +18,7 @@ export default {
   'site.footer.about': 'About PorchLight',
   'site.footer.aboutAi': 'How the AI works',
   'site.footer.tour': '2-minute tour',
-  'site.footer.note': 'A student prototype for Nextech CSforGood 2026. Everyone in the demo is fictional.',
+  'site.footer.note': 'A student prototype. Everyone in the demo is fictional.',
 
   // ----- shared pieces -----
   'site.cta.heading': 'Ready to start?',
@@ -175,7 +175,7 @@ export default {
 
   // ----- about -----
   'site.about.title': 'About PorchLight',
-  'site.about.lead': 'PorchLight is a student prototype for the Nextech CSforGood 2026 competition. It is a tool for volunteer programs to use, and it does not run a program itself.',
+  'site.about.lead': 'PorchLight is a student prototype. It is a tool for volunteer programs to use, and it does not run a program itself.',
   'site.about.teamHeading': 'Who we are',
   'site.about.team': 'Jason Xu and William Geng, co-developers',
   'site.about.school': 'Carmel High School, Carmel, Indiana',

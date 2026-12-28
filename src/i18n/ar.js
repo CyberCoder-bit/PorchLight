@@ -17,7 +17,7 @@ export default {
   'site.footer.about': 'عن PorchLight',
   'site.footer.aboutAi': 'كيف يعمل الذكاء الاصطناعي',
   'site.footer.tour': 'جولة في دقيقتين',
-  'site.footer.note': 'نموذج أولي من إعداد طلاب لمسابقة Nextech CSforGood 2026. كل الأشخاص في العرض التجريبي من الخيال.',
+  'site.footer.note': 'نموذج أولي من إعداد طلاب. كل الأشخاص في العرض التجريبي من الخيال.',
   'site.cta.heading': 'هل أنت مستعد للبدء؟',
   'site.cta.body': 'التسجيل يستغرق بضع دقائق. اختر ما يناسبك.',
   'site.cta.senior': 'سجّل بصفتك من كبار السن',
@@ -164,7 +164,7 @@ export default {
   'site.safety.prototypeBody': 'PorchLight مشروع طلابي. ولم يخضع لمراجعة أمنية. من فضلك لا تُدخل بيانات أشخاص حقيقيين.',
 
   'site.about.title': 'عن PorchLight',
-  'site.about.lead': 'PorchLight نموذج أولي من إعداد طلاب لمسابقة Nextech CSforGood 2026. وهو أداة تستخدمها برامج التطوع، ولا يدير برنامجًا بنفسه.',
+  'site.about.lead': 'PorchLight نموذج أولي من إعداد طلاب. وهو أداة تستخدمها برامج التطوع، ولا يدير برنامجًا بنفسه.',
   'site.about.teamHeading': 'من نحن',
   'site.about.team': 'Jason Xu و William Geng، مطوّران مشاركان',
   'site.about.school': 'Carmel High School, Carmel, Indiana',
